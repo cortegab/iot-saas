@@ -339,7 +339,12 @@ ssh -L 18083:localhost:18083 deploy@2.25.104.233
 
 **Rotating a secret:** edit `infra/.env.prod`, re-run `bash scripts/render-prod-config.sh` if the
 changed value was `EMQX_AUTH_SHARED_SECRET`, `EMQX_NODE_COOKIE`, or a domain, then
-`docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d` to apply.
+`docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d` to apply, then
+`docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod exec nginx nginx -s reload`.
+The same goes for any env change (`GOOGLE_CLIENT_ID_WEB`, `MQTT_SIMULATOR_PASSWORD`, …) and for
+`up -d api` or `up -d frontend` alone: a recreated container can get a new IP, and nginx keeps the
+one it resolved at load time, so the site answers 502 until the reload (seen 2026-11-28, about
+2½ minutes of API downtime). Check with `curl https://api.<domain>/health/ready` afterwards.
 
 **Reboots:** every service is `restart: always` and Docker is enabled at boot (`setup-vps.sh` step
 6), so a provider maintenance reboot recovers on its own — verify once after the first real reboot
