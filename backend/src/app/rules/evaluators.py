@@ -25,6 +25,7 @@ inside a hysteresis band would refire without ever re-crossing the threshold.
 
 import hashlib
 import json
+import math
 import operator as op_module
 import uuid
 from collections.abc import Callable
@@ -231,6 +232,10 @@ def _signal_state(metric_value: MetricValue | None, now: datetime) -> SignalStat
     and missing into a False leaf) and explain_condition (which keeps the
     distinction for the simulate UI)."""
     if metric_value is None:
+        return "missing"
+    if not math.isfinite(metric_value.value):
+        # Ingestion refuses NaN/±Infinity; this is the second guard. A
+        # non-finite reading is unknown: it must neither fire nor clear.
         return "missing"
     if (now - metric_value.timestamp).total_seconds() > metric_value.max_age_seconds:
         return "stale"

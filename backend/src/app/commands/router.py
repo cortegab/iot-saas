@@ -82,13 +82,19 @@ async def request_command(
     # not this 409, is what tells the user the change is pending).
     if device.status != DeviceStatus.ACTIVE.value:
         raise HTTPException(status.HTTP_409_CONFLICT, "Device is disabled")
-    actuators = await catalog_service.actuator_keys(
+    actuators = await catalog_service.actuator_definitions(
         session, device.tenant_id, device.catalog_entry_id
     )
     if body.actuator not in actuators:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             f"This device has no actuator called {body.actuator!r}.",
+        )
+    problem = catalog_service.actuator_value_problem(actuators[body.actuator], body.value)
+    if problem:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"{actuators[body.actuator].get('name') or body.actuator} {problem}.",
         )
     await service.request_manual_command(
         session,
