@@ -32,6 +32,16 @@ server {
     ssl_certificate     /etc/letsencrypt/live/${DOMAIN_API}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DOMAIN_API}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # Security headers (QA 2026-11-28): HTTPS only from now on, no MIME
+    # sniffing, no framing (clickjacking), a referrer that never leaks paths
+    # to other sites. `always` so error pages carry them too. nginx drops
+    # server-level add_header in a location that sets its own, so the
+    # /firmware locations repeat them.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    add_header X-Frame-Options "DENY" always;
 
     return 301 https://${DOMAIN_APP}$request_uri;
 }
@@ -45,6 +55,16 @@ server {
     ssl_certificate     /etc/letsencrypt/live/${DOMAIN_API}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DOMAIN_API}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # Security headers (QA 2026-11-28): HTTPS only from now on, no MIME
+    # sniffing, no framing (clickjacking), a referrer that never leaks paths
+    # to other sites. `always` so error pages carry them too. nginx drops
+    # server-level add_header in a location that sets its own, so the
+    # /firmware locations repeat them.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    add_header X-Frame-Options "DENY" always;
 
     # Generic device firmware releases (firmware/release.py), downloaded by
     # the browser flasher on a device's Connect page. Same origin as the app,
@@ -56,12 +76,22 @@ server {
     location = /firmware/latest.json {
         alias /usr/share/nginx/firmware/latest.json;
         add_header Cache-Control "no-store";
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "frame-ancestors 'none'" always;
+        add_header X-Frame-Options "DENY" always;
     }
     # Everything else sits under a version directory and never changes once
     # published.
     location /firmware/ {
         alias /usr/share/nginx/firmware/;
         add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "frame-ancestors 'none'" always;
+        add_header X-Frame-Options "DENY" always;
     }
 
     location / {
@@ -83,6 +113,16 @@ server {
     ssl_certificate     /etc/letsencrypt/live/${DOMAIN_API}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DOMAIN_API}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # Security headers (QA 2026-11-28): HTTPS only from now on, no MIME
+    # sniffing, no framing (clickjacking), a referrer that never leaks paths
+    # to other sites. `always` so error pages carry them too. nginx drops
+    # server-level add_header in a location that sets its own, so the
+    # /firmware locations repeat them.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    add_header X-Frame-Options "DENY" always;
 
     location / {
         proxy_pass http://api:8000;

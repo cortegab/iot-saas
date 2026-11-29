@@ -8,6 +8,8 @@ const workspaceRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), ".
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // No "X-Powered-By: Next.js" on every response (QA 2026-11-28).
+  poweredByHeader: false,
   // Self-contained build (server + only the node_modules it actually needs)
   // for the production Docker image — see frontend/Dockerfile.prod. Has no
   // effect on `next dev`. Traced from the workspace root, so the output
