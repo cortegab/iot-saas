@@ -244,6 +244,20 @@ Adjust `WorkingDirectory=` in the two `.service` files first if the repo isn't a
    **exits 1** (the timer shows `failed`), so the gap can't go unnoticed. On a throwaway test box,
    `BACKUP_ALLOW_LOCAL_ONLY=1` accepts a local-only dump.
 3. Do the restore rehearsal in `infra/backups/RESTORE_RUNBOOK.md` now, before you need it for real.
+4. Check both timers are scheduled — every deploy also warns when one is missing:
+   ```bash
+   systemctl list-timers | grep iot-saas     # two lines: backup and cert-renew
+   ```
+   (Found missing on 2026-11-28, one day before the certificate expired.)
+
+### EMQX REST API key (disconnecting a rotated or disabled device)
+
+Rotating a device's credential, or disabling or deleting the device, refuses new connections at
+once. With an EMQX API key the API also ends the session that is already connected. Set
+`EMQX_API_KEY` and `EMQX_API_SECRET` in `infra/.env.prod`, then run
+`bash scripts/render-prod-config.sh` (it writes `infra/emqx/api_keys.prod.conf`). EMQX reads that
+file when it starts, so recreate it once: `$C up -d emqx` (devices reconnect). Empty values leave
+the feature off.
 
 ---
 

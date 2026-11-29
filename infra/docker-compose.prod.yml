@@ -78,6 +78,7 @@ services:
     volumes:
       - emqx-data:/opt/emqx/data
       - ./emqx/emqx.prod.conf:/opt/emqx/etc/emqx.conf:ro
+      - ./emqx/api_keys.prod.conf:/opt/emqx/etc/api_keys.conf:ro
       - certbot-certs:/etc/letsencrypt:ro
     healthcheck:
       test: ["CMD", "/opt/emqx/bin/emqx", "ctl", "status"]
@@ -117,6 +118,8 @@ services:
       MQTT_WORKER_USERNAME: ${MQTT_WORKER_USERNAME}
       MQTT_WORKER_PASSWORD: ${MQTT_WORKER_PASSWORD}
       GOOGLE_CLIENT_ID_WEB: ${GOOGLE_CLIENT_ID_WEB:-}
+      EMQX_API_KEY: ${EMQX_API_KEY:-}
+      EMQX_API_SECRET: ${EMQX_API_SECRET:-}
       GOOGLE_CLIENT_ID_ANDROID: ${GOOGLE_CLIENT_ID_ANDROID:-}
       MQTT_SIMULATOR_USERNAME: ${MQTT_SIMULATOR_USERNAME:-__simulator__}
       MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-}
