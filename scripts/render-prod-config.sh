@@ -48,4 +48,21 @@ envsubst '${DOMAIN_API} ${EMQX_NODE_COOKIE} ${EMQX_AUTH_SHARED_SECRET}' \
   < "$ROOT_DIR/infra/emqx/emqx.prod.conf.template" \
   > "$ROOT_DIR/infra/emqx/emqx.prod.conf"
 
-echo "Done. Both files are git-ignored — re-run this script after editing a .template file or infra/.env.prod."
+echo "Rendering infra/emqx/api_keys.prod.conf"
+# EMQX's REST API key for the API (disconnecting a rotated or disabled
+# device's live session). Empty values = an empty file = the feature is off.
+umask 077
+# A directory here means an earlier `up` ran before this file existed and
+# Docker made one in its place: replace it with the file.
+if [ -d "$ROOT_DIR/infra/emqx/api_keys.prod.conf" ]; then
+  rmdir "$ROOT_DIR/infra/emqx/api_keys.prod.conf" 2>/dev/null || {
+    echo "infra/emqx/api_keys.prod.conf is a non-empty directory; remove it and re-run" >&2; exit 1; }
+fi
+if [ -n "${EMQX_API_KEY:-}" ] && [ -n "${EMQX_API_SECRET:-}" ]; then
+  printf '%s:%s:administrator\n' "$EMQX_API_KEY" "$EMQX_API_SECRET" > "$ROOT_DIR/infra/emqx/api_keys.prod.conf"
+else
+  : > "$ROOT_DIR/infra/emqx/api_keys.prod.conf"
+fi
+chmod 644 "$ROOT_DIR/infra/emqx/api_keys.prod.conf"  # read by EMQX's non-root user
+
+echo "Done. These files are git-ignored — re-run this script after editing a .template file or infra/.env.prod."

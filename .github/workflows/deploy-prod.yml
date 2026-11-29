@@ -158,10 +158,13 @@ jobs:
           # readable. Also repairs a release published without it.
           chmod -R a+rX infra/firmware
           C="docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod"
-          \$C up -d --build
-          # Re-render the generated nginx/emqx configs so a .template change in
-          # this commit actually takes effect (both files are git-ignored).
+          # Render the generated nginx/emqx configs BEFORE \`up\`: services are
+          # recreated with this commit's config, and every file the compose file
+          # bind-mounts exists first. A missing bind-mount source makes Docker
+          # create a root-owned directory in its place (api_keys.prod.conf, R4),
+          # which the render step then can't write and EMQX can't read.
           bash scripts/render-prod-config.sh
+          \$C up -d --build
           # Every \`exec\` gets </dev/null: this script reaches the VPS's bash on
           # stdin, and \`docker compose exec\` forwards stdin, so without it the
           # first exec swallows the rest of the script. The steps below then
@@ -173,6 +176,13 @@ jobs:
           # (and picks up the re-rendered config above).
           \$C exec -T nginx nginx -s reload </dev/null
           \$C ps
+          # Certificate renewal and backups run from systemd timers installed
+          # once by hand (PROD_DEPLOY.md §10). They were found missing on
+          # 2026-11-28, a day before the certificate expired: say so loudly.
+          for t in iot-saas-cert-renew.timer iot-saas-backup.timer; do
+            systemctl is-enabled "\$t" >/dev/null 2>&1 \
+              || echo "::warning::\$t is not installed on the VPS (PROD_DEPLOY.md §10)"
+          done
           EOF
 
       - name: Health check

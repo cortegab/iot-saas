@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.catalog import service as catalog_service
 from app.commands import service
 from app.commands.models import Command
-from app.commands.schemas import CommandResponse, ManualCommandRequest
+from app.commands.schemas import CommandResponse, ManualCommandAccepted, ManualCommandRequest
 from app.db import get_session
 from app.devices.deps import get_device_or_404
 from app.devices.models import Device, DeviceStatus
@@ -34,6 +34,8 @@ def _to_response(command: Command) -> CommandResponse:
         ttl_seconds=command.ttl_seconds,
         published_at=command.published_at,
         acked_at=command.acked_at,
+        expired_at=command.expired_at,
+        requested_by=command.requested_by,
         latency_ms=command.latency_ms,
     )
 
@@ -69,20 +71,22 @@ async def list_commands(
     return [_to_response(c) for c in commands]
 
 
-@router.post("/commands", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/commands", status_code=status.HTTP_202_ACCEPTED, response_model=ManualCommandAccepted
+)
 async def request_command(
     body: ManualCommandRequest,
     device: Device = Depends(get_device_or_404),
     ctx: TenantContext = Depends(require_role(TenantRole.ADMIN)),
     session: AsyncSession = Depends(get_session, scope="function"),
-) -> None:
+) -> ManualCommandAccepted:
     # Deliberately not gated on connection_state: an offline device still
     # receives this via its retained desired-state topic on reconnect
     # (UX_UI_Description.md §7's "honest offline behaviour" — the frontend,
     # not this 409, is what tells the user the change is pending).
     if device.status != DeviceStatus.ACTIVE.value:
         raise HTTPException(status.HTTP_409_CONFLICT, "Device is disabled")
-    actuators = await catalog_service.actuator_keys(
+    actuators = await catalog_service.actuator_definitions(
         session, device.tenant_id, device.catalog_entry_id
     )
     if body.actuator not in actuators:
@@ -90,7 +94,13 @@ async def request_command(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             f"This device has no actuator called {body.actuator!r}.",
         )
-    await service.request_manual_command(
+    problem = catalog_service.actuator_value_problem(actuators[body.actuator], body.value)
+    if problem:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"{actuators[body.actuator].get('name') or body.actuator} {problem}.",
+        )
+    command_id = await service.request_manual_command(
         session,
         device.tenant_id,
         device.id,
@@ -99,3 +109,4 @@ async def request_command(
         body.value,
         requested_by=ctx.user_id,
     )
+    return ManualCommandAccepted(id=command_id)

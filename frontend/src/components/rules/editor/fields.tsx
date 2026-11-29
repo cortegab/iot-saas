@@ -676,7 +676,7 @@ export function ActionFields({
             placeholder="https://example.com/hook"
           />
         </Field>
-        <Field label={tr("editor.bodyJson")}>
+        <Field label={tr("editor.bodyJson")} hint={tr("editor.webhookPlaceholders")}>
           <Textarea
             compact
             rows={3}

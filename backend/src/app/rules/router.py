@@ -14,6 +14,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import TypeAdapter
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
@@ -83,6 +84,7 @@ def _to_response(
         enabled=rule.enabled,
         clients_can_run=rule.clients_can_run,
         created_at=rule.created_at,
+        updated_at=rule.updated_at,
         health=health,
         # A stale set entry (strategy since changed) must not show a latch.
         latched=policy.strategy == "latch" and rule.id in latched,
@@ -108,6 +110,11 @@ async def _responses(
 
 
 async def _response(session: AsyncSession, tenant_id: uuid.UUID, rule: Rule) -> RuleResponse:
+    # updated_at is set by the database on UPDATE, so after a change it's
+    # expired; load it here rather than let _to_response trigger a lazy load.
+    if "updated_at" in sa_inspect(rule).unloaded:
+        await session.flush()
+        await session.refresh(rule, ["updated_at"])
     by_rule = await service.list_rule_device_rows(session, tenant_id, [rule.id])
     health = await service.compute_rule_health(session, tenant_id, [rule])
     latched = await service.latched_rule_ids()
@@ -443,6 +450,15 @@ async def update_rule(
     ctx: TenantContext = Depends(require_role(TenantRole.ADMIN)),
     session: AsyncSession = Depends(get_session, scope="function"),
 ) -> RuleResponse:
+    if (
+        body.expected_updated_at is not None
+        and rule.updated_at is not None
+        and abs((rule.updated_at - body.expected_updated_at).total_seconds()) > 0.001
+    ):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Someone saved this rule after you opened it. Reload to see their change, then edit again.",
+        )
     try:
         updated = await service.update_rule(
             session,

@@ -20,6 +20,14 @@ class ManualCommandRequest(BaseModel):
     value: bool | float | str
 
 
+class ManualCommandAccepted(BaseModel):
+    """The id the command is published with. A request that pacing folds
+    into one already sent with the same value is never published, so its id
+    never shows up in the command list."""
+
+    id: uuid.UUID
+
+
 class AckPayload(BaseModel):
     """Untrusted device input (CLAUDE.md §7) — validated before
     commands.service.record_ack ever sees it."""

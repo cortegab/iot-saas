@@ -11,7 +11,7 @@ Locale = Literal["en", "es"]
 
 
 class RegisterRequest(BaseModel):
-    email: str = Field(min_length=3, max_length=320)
+    email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(min_length=8, max_length=256)
     tenant_name: str = Field(min_length=1, max_length=100)
     name: str | None = Field(default=None, max_length=200)

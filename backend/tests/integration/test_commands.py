@@ -315,7 +315,11 @@ async def test_webhook_action_deferred_then_posts_to_url(
 
     mock_post.assert_awaited_once()
     assert mock_post.call_args.args[0] == "https://example.com/hook"
-    assert mock_post.call_args.kwargs["json"] == {"foo": "bar"}
+    assert json.loads(mock_post.call_args.kwargs["content"]) == {"foo": "bar"}
+    sent_headers = mock_post.call_args.kwargs["headers"]
+    assert sent_headers["X-IODriven-Event"] == "fired"
+    assert sent_headers["X-IODriven-Device-Id"] == device_id
+    assert "X-IODriven-Signature" not in sent_headers  # no secret yet
 
     execution_result = await admin_session.execute(
         select(RuleExecution).where(RuleExecution.device_id == uuid.UUID(device_id))

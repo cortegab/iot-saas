@@ -132,6 +132,20 @@ async def update_catalog_entry(
     actuators = (
         [a.model_dump(mode="json") for a in body.actuators] if body.actuators is not None else None
     )
+    if not body.force:
+        try:
+            gone = await service.keys_in_use_that_would_go(
+                session, ctx.tenant_id, entry, metrics, actuators
+            )
+        except _KEY_ERRORS as exc:
+            raise _key_error(exc) from exc
+        if gone:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Rules or dashboard widgets still use "
+                + ", ".join(gone)
+                + ". Save with force to rename or remove them anyway.",
+            )
     try:
         updated = await service.update_catalog_entry(
             session,

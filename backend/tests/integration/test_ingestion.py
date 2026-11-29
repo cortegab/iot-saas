@@ -295,7 +295,9 @@ async def test_emqx_authorize_worker_subscribe_only(client: httpx.AsyncClient) -
         # Over-the-air update requests (app.firmware).
         ("acme/sensor-1/ota", "allow"),
         ("acme/sensor-1/temperature", "deny"),
-        ("acme/sensor-1/status", "deny"),
+        # The offline status a cleanly disconnected device's Last-Will would
+        # have sent (worker._handle_disconnect_event, QA 2026-11-28).
+        ("acme/sensor-1/status", "allow"),
         ("acme//config", "deny"),
         ("acme/sensor-1/config/extra", "deny"),
     ],

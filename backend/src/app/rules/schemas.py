@@ -80,7 +80,9 @@ class RetryConfig(BaseModel):
 
 class WebhookAction(BaseModel):
     type: Literal["webhook"] = "webhook"
-    url: str = Field(min_length=1, max_length=2000)
+    # http(s) with a host, checked on save; whether the host is public is
+    # checked when the webhook runs (rules/executors.check_webhook_destination).
+    url: str = Field(min_length=1, max_length=2000, pattern=r"^[hH][tT][tT][pP][sS]?://[^/\s?#]+")
     body: dict[str, object] = Field(default_factory=dict)
     # Optional per-action override of the default retry policy (4 attempts,
     # exponential backoff, 5s per-attempt timeout).
@@ -281,6 +283,9 @@ class ClientsCanRunRequest(BaseModel):
 
 
 class RuleUpdateRequest(BaseModel):
+    # The rule's updated_at as the editor loaded it: a save from a stale tab
+    # answers 409 instead of overwriting newer edits (QA 2026-11-28).
+    expected_updated_at: datetime | None = None
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
     trigger: TriggerRequest | None = None
@@ -344,6 +349,7 @@ class RuleResponse(BaseModel):
     enabled: bool
     # A manual-trigger rule an admin opened to Viewers: a scene (ease-of-use C5).
     clients_can_run: bool = False
+    updated_at: datetime | None = None
     created_at: datetime
     # Computed per request: can this rule currently evaluate (all inputs fresh)?
     health: RuleHealth

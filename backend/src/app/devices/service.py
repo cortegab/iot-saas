@@ -6,23 +6,29 @@ password = random secret, argon2id-hashed via auth.service.hash_secret, shown
 once at creation/rotation and never retrievable afterward.
 """
 
+import logging
 import secrets
+import time
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple
 
 from sqlalchemy import func, select, text, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth import service as auth_service
 from app.catalog import service as catalog_service
 from app.config import settings
-from app.db import set_tenant_context
+from app.db import add_post_commit_callback, set_tenant_context
+from app.devices import broker
 from app.devices.models import Device, DeviceStatus
 from app.devices.schemas import ConnectionState
 from app.shared.slug import slugify
 from app.zones import service as zones_service
+
+log = logging.getLogger(__name__)
 
 # Simulated devices per workspace (ease-of-use plan B4): enough to try a
 # loop, few enough that the worker's made-up traffic stays negligible.
@@ -130,8 +136,18 @@ async def create_device(
     return device, secret
 
 
-async def list_devices(session: AsyncSession, tenant_id: uuid.UUID) -> list[Device]:
-    result = await session.execute(select(Device).where(Device.tenant_id == tenant_id))
+async def list_devices(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    *,
+    limit: int | None = None,
+    offset: int = 0,
+) -> list[Device]:
+    """Every device, or one page of them (by name) when `limit` is given."""
+    query = select(Device).where(Device.tenant_id == tenant_id)
+    if limit is not None:
+        query = query.order_by(Device.name, Device.id).limit(limit).offset(offset)
+    result = await session.execute(query)
     return list(result.scalars().all())
 
 
@@ -341,6 +357,8 @@ async def update_device(
     if name is not None:
         device.name = name
     if device_status is not None:
+        if device_status.value != device.status:
+            _after_credential_change(session, device.id)
         device.status = device_status.value
     if zone_set:
         if zone_id is not None:
@@ -362,6 +380,7 @@ async def delete_device(session: AsyncSession, tenant_id: uuid.UUID, device_id: 
     device = await get_device(session, tenant_id, device_id)
     await session.delete(device)
     await session.flush()
+    _after_credential_change(session, device_id)
 
 
 async def rotate_credential(
@@ -375,10 +394,64 @@ async def rotate_credential(
     device.token_hash = auth_service.hash_secret(secret)
     device.credential_rotated_at = datetime.now(UTC)
     await session.flush()
+    _after_credential_change(session, device.id)
     # A rotation usually precedes flashing freshly generated firmware —
     # re-publish the retained config so it's waiting on that first connect.
     catalog_service.request_config_publish(session, device.catalog_entry_id)
     return device, secret
+
+
+# Device credentials as the broker hooks last saw them (QA 2026-11-28, R4).
+# EMQX asks the API on every connect and publish; with the database briefly
+# unreachable, every device used to be refused and disconnected, which
+# stopped all automation. The API runs as one process, so forgetting an entry
+# on rotate/disable/delete (forget_device_auth) is enough to keep this exact.
+AUTH_CACHE_TTL_S = 600.0
+_auth_cache: dict[uuid.UUID, tuple[float, DeviceAuthRecord]] = {}
+
+
+def forget_device_auth(device_id: uuid.UUID) -> None:
+    _auth_cache.pop(device_id, None)
+
+
+async def cached_device_auth(
+    factory: async_sessionmaker[AsyncSession], device_id: uuid.UUID
+) -> DeviceAuthRecord | None:
+    """lookup_device_for_auth, remembered for AUTH_CACHE_TTL_S. While the
+    database can't be reached, a remembered record (even an old one) answers;
+    a device never seen by this process is refused, as before. Uses its own
+    short session so a database error never reaches the caller's."""
+    now = time.monotonic()
+    hit = _auth_cache.get(device_id)
+    if hit is not None and now - hit[0] < AUTH_CACHE_TTL_S:
+        return hit[1]
+    try:
+        async with factory() as session, session.begin():
+            record = await lookup_device_for_auth(session, device_id)
+    except (SQLAlchemyError, OSError, TimeoutError):
+        if hit is not None:
+            log.warning(
+                "database unreachable; using the remembered credential of device %s", device_id
+            )
+            return hit[1]
+        raise
+    if record is None:
+        _auth_cache.pop(device_id, None)
+    else:
+        _auth_cache[device_id] = (now, record)
+    return record
+
+
+def _after_credential_change(session: AsyncSession, device_id: uuid.UUID) -> None:
+    """Forget the remembered credential now, and end live sessions once the
+    change is committed."""
+    forget_device_auth(device_id)
+
+    async def _disconnect() -> None:
+        forget_device_auth(device_id)
+        await broker.disconnect_device(str(device_id))
+
+    add_post_commit_callback(session, _disconnect)
 
 
 async def lookup_device_for_auth(

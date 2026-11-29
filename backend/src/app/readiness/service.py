@@ -6,16 +6,17 @@ the telemetry stream's backlog, and says whether anything needs a person. An
 external uptime monitor polls GET /health/ready (infra/README.md, Monitoring).
 """
 
+import asyncio
 import json
 import time
 from dataclasses import asdict, dataclass
 
 import redis.asyncio as redis
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 HEARTBEAT_KEY = "worker:heartbeat"
+DB_CHECK_TIMEOUT_S = 5
 HEARTBEAT_INTERVAL_SECONDS = 10
 # The worker is considered down once its heartbeat is this old.
 HEARTBEAT_MAX_AGE_SECONDS = 45
@@ -62,12 +63,15 @@ def stream_check(groups: list[dict[str, object]]) -> Check:
     return Check(True, f"{backlog} readings waiting to be stored")
 
 
-async def readiness(session: AsyncSession, r: redis.Redis) -> dict[str, object]:
+async def readiness(factory: async_sessionmaker[AsyncSession], r: redis.Redis) -> dict[str, object]:
+    """Opens its own short session, so a broken connection stays inside this
+    check instead of failing the request (QA 2026-11-28)."""
     checks: dict[str, Check] = {}
     try:
-        await session.execute(text("SELECT 1"))
+        async with factory() as own:
+            await asyncio.wait_for(own.execute(text("SELECT 1")), DB_CHECK_TIMEOUT_S)
         checks["database"] = Check(True, "reachable")
-    except (SQLAlchemyError, OSError) as exc:
+    except Exception as exc:  # noqa: BLE001 — any failure means "not ready", never a 500
         checks["database"] = Check(False, f"unreachable: {type(exc).__name__}")
     try:
         await r.ping()
@@ -81,7 +85,7 @@ async def readiness(session: AsyncSession, r: redis.Redis) -> dict[str, object]:
         except redis.ResponseError:
             groups = []  # the stream doesn't exist yet
         checks["telemetry_storage"] = stream_check(groups)
-    except redis.RedisError as exc:
+    except (redis.RedisError, OSError, TimeoutError) as exc:
         checks["redis"] = Check(False, f"unreachable: {type(exc).__name__}")
     ok = all(c.ok for c in checks.values())
     return {

@@ -74,3 +74,18 @@ async def test_a_blocked_webhook_fails_once_without_retrying(
     assert result.detail["blocked"] is True
     assert result.detail["attempts"] == 1
     assert calls == 0
+
+
+async def test_blocked_message_does_not_reveal_the_internal_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # QA 2026-11-28: the message named the resolved IP, which mapped the
+    # server's internal hosts for any workspace admin.
+    async def fake_resolve(host: str, port: int) -> list[str]:
+        return ["172.18.0.5"]
+
+    monkeypatch.setattr(executors, "_resolve", fake_resolve)
+    with pytest.raises(executors.BlockedDestinationError) as exc:
+        await executors.check_webhook_destination("http://api:8000/health")
+    assert "172.18" not in str(exc.value)
+    assert "api" in str(exc.value)

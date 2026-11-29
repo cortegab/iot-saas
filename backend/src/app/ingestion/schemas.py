@@ -17,13 +17,32 @@ OTA_STATES = {"downloading", "restarting", "failed", "rolled_back"}
 MAX_OTA_ERROR_LEN = 160
 
 
+# Above this a timestamp can only be milliseconds (1e12 s is the year 33658).
+MILLISECONDS_THRESHOLD = 1e12
+
+
+def normalize_timestamp(v: object) -> object:
+    """Unix seconds as sent, fractional seconds kept, milliseconds (what
+    JavaScript's Date.now() gives) divided down. Anything else is left for
+    the float check to accept or refuse."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int | float) and v > MILLISECONDS_THRESHOLD:
+        return v / 1000
+    return v
+
+
 class TelemetryPayload(BaseModel):
     """The device-facing telemetry payload (CLAUDE.md §4). `timestamp` is Unix
-    seconds and optional — ingestion stamps server time when absent.
+    seconds (fractional allowed, milliseconds recognised) and optional —
+    ingestion stamps server time when absent. NaN and ±Infinity are refused:
+    a non-finite reading would poison rollups and could fire or clear a rule.
     """
 
-    value: float
-    timestamp: int | None = None
+    value: float = Field(allow_inf_nan=False)
+    timestamp: float | None = Field(default=None, allow_inf_nan=False)
+
+    _ts = field_validator("timestamp", mode="before")(normalize_timestamp)
 
 
 class StatusPayload(BaseModel):
@@ -105,8 +124,10 @@ class IngestRequest(BaseModel):
     """
 
     metric: str = Field(min_length=1, max_length=100, pattern=TOPIC_SEGMENT_PATTERN)
-    value: float
-    timestamp: int | None = None
+    value: float = Field(allow_inf_nan=False)
+    timestamp: float | None = Field(default=None, allow_inf_nan=False)
+
+    _ts = field_validator("timestamp", mode="before")(normalize_timestamp)
 
 
 class EmqxAuthenticateRequest(BaseModel):

@@ -163,6 +163,16 @@ export default function GetStartedPage() {
           </span>
         </Callout>
       )}
+      {!setup.device && (
+        <Callout tone="info" title={t("start.trySimulated")}>
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            <span>{t("start.trySimulatedBody")}</span>
+            <Link href="/devices/new?from=simulated" className={buttonClassName({ size: "sm" })}>
+              {t("start.trySimulatedAction")}
+            </Link>
+          </span>
+        </Callout>
+      )}
       <ol aria-label={t("start.steps")} className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface">
         {steps.map((s, i) => (
           <StepRow key={s.key} n={i + 1} step={s} done={setup[s.key]} current={s.key === current}>

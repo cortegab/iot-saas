@@ -6,6 +6,7 @@ Every function takes tenant_id explicitly — RLS enforces the tenant boundary
 """
 
 import json
+import math
 import re
 import uuid
 from typing import Any, NamedTuple
@@ -350,6 +351,38 @@ async def actuator_keys(
     return _keys_of(list(entry.actuators or []))
 
 
+def actuator_value_problem(actuator: dict[str, Any], value: object) -> str | None:
+    """Why `value` can't be sent to this actuator, or None when it can.
+    The one check for manual commands and rule actions (scenes run rule
+    actions): the value's type must match the actuator's value_type, and an
+    actuator with allowed_values only takes one of them. Range limits come
+    from the wiring and are the firmware's to enforce."""
+    vtype = actuator.get("value_type", "bool")
+    allowed = actuator.get("allowed_values")
+    if vtype == "bool" and not isinstance(value, bool):
+        return "expects on or off (true or false)"
+    if vtype == "float" and (
+        isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value)
+    ):
+        return "expects a number"
+    if vtype == "string" and not isinstance(value, str):
+        return "expects text"
+    if allowed and value not in allowed:
+        shown = ", ".join(str(v) for v in allowed)
+        return f"takes only one of: {shown}"
+    return None
+
+
+async def actuator_definitions(
+    session: AsyncSession, tenant_id: uuid.UUID, entry_id: uuid.UUID
+) -> dict[str, dict[str, Any]]:
+    """A template's actuators by wire key."""
+    entry = await get_catalog_entry(session, tenant_id, entry_id)
+    return {
+        a["key"]: a for a in (entry.actuators or []) if isinstance(a.get("key"), str) and a["key"]
+    }
+
+
 async def update_catalog_entry(
     session: AsyncSession,
     entry: DeviceCatalogEntry,
@@ -479,6 +512,33 @@ class CatalogUsage(NamedTuple):
     devices: int
     metrics: dict[str, KeyUsage]
     actuators: dict[str, KeyUsage]
+
+
+async def keys_in_use_that_would_go(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    entry: DeviceCatalogEntry,
+    metrics: list[dict[str, Any]] | None,
+    actuators: list[dict[str, Any]] | None,
+) -> list[str]:
+    """Saved metric/actuator keys that an update renames or removes while a
+    rule or a dashboard widget still uses them (QA 2026-11-28: the API saved
+    such a rename and silently orphaned 15 rules; only the web warned)."""
+    usage = await get_catalog_usage(session, tenant_id, entry)
+    gone: list[str] = []
+    for items, saved, normalize, used in (
+        (metrics, entry.metrics, _normalize_metrics, usage.metrics),
+        (actuators, entry.actuators, _normalize_actuators, usage.actuators),
+    ):
+        if items is None:
+            continue
+        before = _keys_of(list(saved or []))
+        after = _keys_of(normalize(items, before))
+        for key in sorted(before - after):
+            u = used.get(key)
+            if u is not None and (u.rules or u.widgets):
+                gone.append(key)
+    return gone
 
 
 async def get_catalog_usage(

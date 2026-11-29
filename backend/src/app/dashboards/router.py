@@ -9,7 +9,7 @@ per person: the signed-in user's, never the creator's.
 
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import get_current_user
@@ -91,6 +91,11 @@ async def update_dashboard(
     session: AsyncSession = Depends(get_session, scope="function"),
 ) -> DashboardResponse:
     layout = [w.model_dump(mode="json") for w in body.layout] if body.layout is not None else None
+    if layout is not None:
+        try:
+            await service.check_widget_devices(session, dashboard.tenant_id, layout)
+        except service.ForeignDeviceError as exc:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     updated = await service.update_dashboard(dashboard, body.name, layout)
     await session.flush()
     # updated_at is server-computed (onupdate=func.now()), so the flush above

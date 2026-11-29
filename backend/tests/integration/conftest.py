@@ -88,7 +88,7 @@ async def client(app_engine: AsyncEngine) -> AsyncGenerator[httpx.AsyncClient, N
     `iot_app`/iot_test engine instead of the dev database — mirroring get_session's
     real transaction-wrapping behavior exactly, just pointed at the test DB.
     """
-    from app.db import get_session
+    from app.db import get_session, get_session_factory
     from app.main import app
 
     session_factory = async_sessionmaker(app_engine, expire_on_commit=False)
@@ -101,6 +101,7 @@ async def client(app_engine: AsyncEngine) -> AsyncGenerator[httpx.AsyncClient, N
                 await callback()
 
     app.dependency_overrides[get_session] = override_get_session
+    app.dependency_overrides[get_session_factory] = lambda: session_factory
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac

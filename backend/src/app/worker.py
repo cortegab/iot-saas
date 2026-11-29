@@ -135,6 +135,9 @@ async def handle_message(
     contract (CLAUDE.md §4); retained telemetry would be re-delivered on every
     reconnect and replayed into the rules, so it's dropped.
     """
+    if topic.startswith("$SYS/"):
+        await _handle_disconnect_event(factory, client, payload)
+        return
     ack_topic = ingestion_service.parse_ack_topic(topic)
     if ack_topic is not None:
         await _handle_ack(factory, ack_topic, payload)
@@ -425,6 +428,30 @@ async def _alert_device_health(
             log.exception("device-health notification failed for %s", device_id)
 
 
+async def _handle_disconnect_event(
+    factory: async_sessionmaker[AsyncSession], client: aiomqtt.Client, payload: bytes
+) -> None:
+    """A device that closed its connection cleanly sent no Last-Will, so it
+    stayed "Online" with stale readings and no offline alert (QA 2026-11-28).
+    Publish for it what its Last-Will would have: a retained offline status,
+    which the status path then handles like any other."""
+    device_id = ingestion_service.clean_disconnect_device(payload)
+    if device_id is None:
+        return
+    record = await devices_service.cached_device_auth(factory, device_id)
+    if record is None:
+        return
+    await client.publish(
+        f"{record.tenant_slug}/{record.device_slug}/status",
+        json.dumps({"online": False}),
+        qos=1,
+        retain=True,
+    )
+    log.info(
+        "device %s/%s disconnected cleanly; marked offline", record.tenant_slug, record.device_slug
+    )
+
+
 async def _handle_ack(
     factory: async_sessionmaker[AsyncSession],
     ack_topic: ingestion_service.ParsedAckTopic,
@@ -450,12 +477,52 @@ async def _handle_ack(
         )
         return
 
-    await commands_service.record_ack(
-        factory, resolved.tenant_id, resolved.device_id, ack.command_id
+    acked_at = datetime.now(UTC)
+    if await commands_service.record_ack(
+        factory, resolved.tenant_id, resolved.device_id, ack.command_id, acked_at
+    ):
+        log.info(
+            "command %s acked by %s/%s",
+            ack.command_id,
+            ack_topic.tenant_slug,
+            ack_topic.device_slug,
+        )
+        return
+    # A fast device can answer before the command's row is written (the
+    # publish goes first so nothing slows the send). Retry briefly off this
+    # loop instead of losing the ack (QA 2026-11-28: instant acks were lost,
+    # the command "expired" and its desired state was rolled back).
+    task = asyncio.create_task(
+        _retry_ack(factory, resolved.tenant_id, resolved.device_id, ack.command_id, acked_at)
     )
-    log.info(
-        "command %s acked by %s/%s", ack.command_id, ack_topic.tenant_slug, ack_topic.device_slug
-    )
+    _ack_retries.add(task)
+    task.add_done_callback(_ack_retries.discard)
+
+
+# Delays before each re-try of an ack whose command row wasn't there yet.
+ACK_RETRY_DELAYS_S = (0.25, 0.5, 1.0, 2.0)
+_ack_retries: set[asyncio.Task[None]] = set()
+
+
+async def _retry_ack(
+    factory: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    device_id: uuid.UUID,
+    command_id: uuid.UUID,
+    acked_at: datetime,
+) -> None:
+    for delay in ACK_RETRY_DELAYS_S:
+        await asyncio.sleep(delay)
+        try:
+            if await commands_service.record_ack(
+                factory, tenant_id, device_id, command_id, acked_at
+            ):
+                log.info("command %s acked (ack arrived before the command was saved)", command_id)
+                return
+        except Exception:
+            log.exception("recording ack for command %s failed", command_id)
+            return
+    log.warning("ack for unknown command %s from device %s", command_id, device_id)
 
 
 async def mqtt_ingest_loop(factory: async_sessionmaker[AsyncSession], r: redis.Redis) -> None:
@@ -488,6 +555,7 @@ async def mqtt_ingest_loop(factory: async_sessionmaker[AsyncSession], r: redis.R
                 )
                 await client.subscribe(ingestion_service.TELEMETRY_TOPIC_FILTER, qos=1)
                 await client.subscribe(ingestion_service.ACK_TOPIC_FILTER, qos=1)
+                await client.subscribe(ingestion_service.DISCONNECT_EVENT_FILTER, qos=0)
                 async for message in client.messages:
                     _last_message_at = time.monotonic()
                     topic = str(message.topic)
@@ -575,6 +643,7 @@ async def _handle_manual_command(
         actuator = str(data["actuator"])
         value = data["value"]
         requested_by = uuid.UUID(data["requested_by"]) if data.get("requested_by") else None
+        command_id = uuid.UUID(data["command_id"]) if data.get("command_id") else None
     except (KeyError, TypeError, ValueError) as exc:
         log.warning("dropping malformed manual command request: %s", exc)
         return
@@ -590,6 +659,7 @@ async def _handle_manual_command(
         device_slug,
         actuator=actuator,
         value=value,
+        command_id=command_id,
         requested_by=requested_by,
     )
 

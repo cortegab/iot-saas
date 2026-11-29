@@ -295,8 +295,9 @@ export function RuleEditor({
     setSubmitting(true);
     try {
       const body = draftToRequest(draft);
+      // A save from a stale tab answers 409 instead of overwriting a newer edit.
       const saved = existing
-        ? await api.patch<RuleResponse>(`/rules/${existing.id}`, body)
+        ? await api.patch<RuleResponse>(`/rules/${existing.id}`, { ...body, expected_updated_at: existing.updated_at ?? undefined })
         : await api.post<RuleResponse>(`/rules`, body);
       // The toast says what changed, from the version the save just wrote.
       let detail: string | undefined;

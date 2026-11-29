@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     # EMQX HTTP auth/authz callbacks (app/ingestion/router.py) — shared secret so
     # only EMQX can call them, not arbitrary traffic reaching the api container.
     emqx_auth_shared_secret: SecretStr = SecretStr("dev-only-change-me")
+    # EMQX's REST API (app.devices.broker): used to disconnect a device's live
+    # session when its credential is rotated or it's disabled or deleted.
+    # Empty key = off (the session then lasts until the device reconnects).
+    emqx_api_url: str = "http://emqx:18083/api/v5"
+    emqx_api_key: str = ""
+    emqx_api_secret: SecretStr = SecretStr("")
 
     # The worker's own MQTT identity. Not a row in `devices` — a fixed system
     # credential with subscribe-only access across every tenant's telemetry
