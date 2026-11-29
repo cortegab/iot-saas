@@ -67,6 +67,13 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
                 log.exception("post-commit callback failed")
 
 
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """The session factory, for code that opens its own short session (the
+    broker's credential check and readiness), so a broken connection stays
+    inside that code instead of failing the request's teardown."""
+    return session_factory
+
+
 def add_post_commit_callback(
     session: AsyncSession, callback: Callable[[], Awaitable[None]]
 ) -> None:

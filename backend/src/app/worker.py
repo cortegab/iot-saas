@@ -135,6 +135,9 @@ async def handle_message(
     contract (CLAUDE.md §4); retained telemetry would be re-delivered on every
     reconnect and replayed into the rules, so it's dropped.
     """
+    if topic.startswith("$SYS/"):
+        await _handle_disconnect_event(factory, client, payload)
+        return
     ack_topic = ingestion_service.parse_ack_topic(topic)
     if ack_topic is not None:
         await _handle_ack(factory, ack_topic, payload)
@@ -425,6 +428,30 @@ async def _alert_device_health(
             log.exception("device-health notification failed for %s", device_id)
 
 
+async def _handle_disconnect_event(
+    factory: async_sessionmaker[AsyncSession], client: aiomqtt.Client, payload: bytes
+) -> None:
+    """A device that closed its connection cleanly sent no Last-Will, so it
+    stayed "Online" with stale readings and no offline alert (QA 2026-11-28).
+    Publish for it what its Last-Will would have: a retained offline status,
+    which the status path then handles like any other."""
+    device_id = ingestion_service.clean_disconnect_device(payload)
+    if device_id is None:
+        return
+    record = await devices_service.cached_device_auth(factory, device_id)
+    if record is None:
+        return
+    await client.publish(
+        f"{record.tenant_slug}/{record.device_slug}/status",
+        json.dumps({"online": False}),
+        qos=1,
+        retain=True,
+    )
+    log.info(
+        "device %s/%s disconnected cleanly; marked offline", record.tenant_slug, record.device_slug
+    )
+
+
 async def _handle_ack(
     factory: async_sessionmaker[AsyncSession],
     ack_topic: ingestion_service.ParsedAckTopic,
@@ -528,6 +555,7 @@ async def mqtt_ingest_loop(factory: async_sessionmaker[AsyncSession], r: redis.R
                 )
                 await client.subscribe(ingestion_service.TELEMETRY_TOPIC_FILTER, qos=1)
                 await client.subscribe(ingestion_service.ACK_TOPIC_FILTER, qos=1)
+                await client.subscribe(ingestion_service.DISCONNECT_EVENT_FILTER, qos=0)
                 async for message in client.messages:
                     _last_message_at = time.monotonic()
                     topic = str(message.topic)

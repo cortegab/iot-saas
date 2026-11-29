@@ -5,6 +5,7 @@ ingest fallback (app/ingestion/router.py), per CLAUDE.md §6's description of
 this module as the "normalization, fork point."
 """
 
+import json
 import logging
 import time
 import uuid
@@ -33,6 +34,10 @@ TELEMETRY_TOPIC_FILTER = "+/+/+"
 # CLAUDE.md §4) — the worker also subscribes to this (app/worker.py) so
 # app/commands/service.py can mark a command acknowledged.
 ACK_TOPIC_FILTER = "+/+/ack/+"
+# EMQX's own event when a client disconnects (sys_topics.sys_event_messages).
+# A device that disconnects cleanly sends no Last-Will, so without this it
+# stayed "Online" forever (QA 2026-11-28).
+DISCONNECT_EVENT_FILTER = "$SYS/brokers/+/clients/+/disconnected"
 
 # Reserved wire-format metric segment for the device-health snapshot topic
 # {tenant}/{device}/status (CLAUDE.md §4) — same 3-segment shape as telemetry,
@@ -230,3 +235,17 @@ async def record_telemetry_direct(
             "time": received_at.timestamp(),
         },
     )
+
+
+def clean_disconnect_device(payload: bytes) -> uuid.UUID | None:
+    """The device id from an EMQX "disconnected" event when the client closed
+    the connection itself (reason "normal"): the one case its Last-Will
+    doesn't cover. Anything else (a dropped link sends the Last-Will; the
+    worker, the simulator and malformed events) gives None."""
+    try:
+        event = json.loads(payload)
+        if event.get("reason") != "normal":
+            return None
+        return uuid.UUID(str(event["username"]))
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None

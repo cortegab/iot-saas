@@ -10,12 +10,12 @@ import json
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth import service as auth_service
 from app.catalog.schemas import RESERVED_METRIC_KEYS
 from app.config import settings
-from app.db import get_session
+from app.db import get_session, get_session_factory
 from app.devices import service as devices_service
 from app.devices.models import DeviceStatus
 from app.ingestion import service as ingestion_service
@@ -34,7 +34,7 @@ router = APIRouter(tags=["ingestion"])
 
 
 async def _authenticate_device_basic(
-    authorization: str | None, session: AsyncSession
+    authorization: str | None, factory: async_sessionmaker[AsyncSession]
 ) -> tuple[uuid.UUID, devices_service.DeviceAuthRecord]:
     if authorization is None or not authorization.startswith("Basic "):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing device credentials")
@@ -46,7 +46,7 @@ async def _authenticate_device_basic(
     except (binascii.Error, ValueError, UnicodeDecodeError) as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials") from exc
 
-    record = await devices_service.lookup_device_for_auth(session, device_id)
+    record = await devices_service.cached_device_auth(factory, device_id)
     if (
         record is None
         or record.status != DeviceStatus.ACTIVE.value
@@ -61,13 +61,14 @@ async def ingest(
     body: IngestRequest,
     authorization: str | None = Header(default=None),
     session: AsyncSession = Depends(get_session, scope="function"),
+    factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
 ) -> dict[str, str]:
     """HTTP REST ingest fallback (CLAUDE.md's device contract, §3's "HTTP REST
     ingest exists as a fallback"). Same device credentials as MQTT, same
     verification path (auth_service.verify_secret), same Redis stream as the
     MQTT ingest path — one normalization path, not two.
     """
-    device_id, record = await _authenticate_device_basic(authorization, session)
+    device_id, record = await _authenticate_device_basic(authorization, factory)
     if body.metric.strip().lower() in RESERVED_METRIC_KEYS:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -111,6 +112,7 @@ async def ingest(
 async def emqx_authenticate(
     body: EmqxAuthenticateRequest,
     session: AsyncSession = Depends(get_session, scope="function"),
+    factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
 ) -> EmqxAuthenticateResponse:
     if body.username == settings.mqtt_worker_username:
         allowed = hmac.compare_digest(
@@ -128,7 +130,7 @@ async def emqx_authenticate(
     except ValueError:
         return EmqxAuthenticateResponse(result="deny")
 
-    record = await devices_service.lookup_device_for_auth(session, device_id)
+    record = await devices_service.cached_device_auth(factory, device_id)
     if (
         record is None
         or record.status != DeviceStatus.ACTIVE.value
@@ -188,7 +190,9 @@ def _is_worker_publish_topic(topic: str) -> bool:
         return False
     if len(parts) == 4:
         return parts[2] in ("cmd", "state")
-    return len(parts) == 3 and parts[2] in ("config", "ota")
+    # `status`: the offline status a cleanly disconnected device's Last-Will
+    # would have published (worker._handle_disconnect_event).
+    return len(parts) == 3 and parts[2] in ("config", "ota", "status")
 
 
 @router.post(
@@ -199,6 +203,7 @@ def _is_worker_publish_topic(topic: str) -> bool:
 async def emqx_authorize(
     body: EmqxAuthorizeRequest,
     session: AsyncSession = Depends(get_session, scope="function"),
+    factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
 ) -> EmqxAuthorizeResponse:
     if body.username == settings.mqtt_worker_username:
         # Subscribe across every tenant's telemetry + ack topics; publish only
@@ -209,6 +214,7 @@ async def emqx_authorize(
             allowed = body.topic in (
                 ingestion_service.TELEMETRY_TOPIC_FILTER,
                 ingestion_service.ACK_TOPIC_FILTER,
+                ingestion_service.DISCONNECT_EVENT_FILTER,
             )
         elif body.action == "publish":
             allowed = _is_worker_publish_topic(body.topic)
@@ -227,7 +233,7 @@ async def emqx_authorize(
     except ValueError:
         return EmqxAuthorizeResponse(result="deny")
 
-    record = await devices_service.lookup_device_for_auth(session, device_id)
+    record = await devices_service.cached_device_auth(factory, device_id)
     if record is None or record.status != DeviceStatus.ACTIVE.value:
         return EmqxAuthorizeResponse(result="deny")
 
