@@ -52,6 +52,12 @@ echo "Rendering infra/emqx/api_keys.prod.conf"
 # EMQX's REST API key for the API (disconnecting a rotated or disabled
 # device's live session). Empty values = an empty file = the feature is off.
 umask 077
+# A directory here means an earlier `up` ran before this file existed and
+# Docker made one in its place: replace it with the file.
+if [ -d "$ROOT_DIR/infra/emqx/api_keys.prod.conf" ]; then
+  rmdir "$ROOT_DIR/infra/emqx/api_keys.prod.conf" 2>/dev/null || {
+    echo "infra/emqx/api_keys.prod.conf is a non-empty directory; remove it and re-run" >&2; exit 1; }
+fi
 if [ -n "${EMQX_API_KEY:-}" ] && [ -n "${EMQX_API_SECRET:-}" ]; then
   printf '%s:%s:administrator\n' "$EMQX_API_KEY" "$EMQX_API_SECRET" > "$ROOT_DIR/infra/emqx/api_keys.prod.conf"
 else
