@@ -16,7 +16,8 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
-import { CopyField } from "@/components/ui/SecretReveal";
+import { CopyField, SecretReveal } from "@/components/ui/SecretReveal";
+import { formatDate } from "@/lib/time-ago";
 import { TimezoneSelect } from "@/components/ui/TimezoneSelect";
 import { Select } from "@/components/ui/Select";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -164,6 +165,7 @@ export default function WorkspaceSettingsPage() {
           { id: "alerts", label: tr("settings.sections.alerts"), count: d.recipients.length },
           { id: "time", label: tr("settings.sections.time") },
           ...(canEdit ? [{ id: "setup", label: tr("settings.sections.setup") }] : []),
+          ...(canEdit ? [{ id: "webhooks", label: tr("settings.sections.webhooks") }] : []),
           { id: "account", label: tr("settings.sections.account") },
           { id: "leave", label: tr("settings.sections.leave") },
         ]}
@@ -269,6 +271,8 @@ export default function WorkspaceSettingsPage() {
           </EditorSection>
         )}
 
+        {canEdit && <WebhookSigningSection />}
+
         <EditorSection id="account" title={tr("settings.sections.account")} lead={tr("settings.accountLead", { email: me?.email ?? "" })}>
           <Field label={tr("settings.yourName")} optional error={editor.errorFor("me.name")}>
             <Input
@@ -305,6 +309,79 @@ export default function WorkspaceSettingsPage() {
 
 /** Settings → You → Language (DESIGN.md §11a): applies at once, saved on the
  * account so it follows you to other browsers, the app and your emails. */
+type WebhookSigning = components["schemas"]["WebhookSigningResponse"];
+type WebhookSecret = components["schemas"]["WebhookSecretResponse"];
+
+/** Settings → Webhooks (QA remediation R5): whether outgoing webhooks are
+ * signed, and creating or replacing the secret. The secret is shown once. */
+function WebhookSigningSection() {
+  const api = useApi();
+  const toast = useToast();
+  const { confirm, dialog } = useConfirm();
+  const { data, mutate } = useApiSWR<WebhookSigning>("/tenants/current/webhook-signing");
+  const [secret, setSecret] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function rotate() {
+    if (data?.configured) {
+      const ok = await confirm(tr("settings.webhooksRotateBody"), {
+        title: tr("settings.webhooksRotateTitle"),
+        confirmLabel: tr("settings.webhooksRotateConfirm"),
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    try {
+      const res = await api.post<WebhookSecret>("/tenants/current/webhook-signing");
+      setSecret(res.secret);
+      void mutate();
+    } catch (err) {
+      toast({
+        tone: "error",
+        title: tr("settings.webhooksFailed"),
+        detail: err instanceof ApiRequestError ? err.message : undefined,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <EditorSection id="webhooks" title={tr("settings.sections.webhooks")} lead={tr("settings.webhooksLead")}>
+      <p className="text-sm text-ink-muted">
+        {data?.configured && data.created_at
+          ? tr("settings.webhooksOn", { date: formatDate(data.created_at) })
+          : tr("settings.webhooksOff")}{" "}
+        <a
+          href="https://github.com/cortegab/iot-saas/blob/main/docs/webhooks.md"
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent underline underline-offset-2"
+        >
+          {tr("settings.webhooksHowTo")}
+        </a>
+      </p>
+      {secret ? (
+        <SecretReveal
+          title={tr("settings.webhooksSecretTitle")}
+          fields={[{ label: tr("settings.webhooksSecretLabel"), value: secret, secret: true }]}
+          copyValue={secret}
+          onDismiss={() => setSecret(null)}
+          requireAcknowledge
+        />
+      ) : (
+        <div>
+          <Button variant="secondary" onClick={() => void rotate()} disabled={busy || data === undefined}>
+            {data?.configured ? tr("settings.webhooksRotate") : tr("settings.webhooksCreate")}
+          </Button>
+        </div>
+      )}
+      {dialog}
+    </EditorSection>
+  );
+}
+
 function LanguageField() {
   const t = useT();
   const { choice, setChoice } = useLanguage();

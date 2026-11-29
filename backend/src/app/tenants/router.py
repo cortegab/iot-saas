@@ -42,6 +42,8 @@ from app.tenants.schemas import (
     TenantUpdateRequest,
     ViewResponse,
     ViewUpdateRequest,
+    WebhookSecretResponse,
+    WebhookSigningResponse,
 )
 from app.zones import service as zones_service
 
@@ -94,6 +96,27 @@ async def get_current_tenant(
 ) -> TenantResponse:
     tenant = await service.get_tenant(session, ctx.tenant_id)
     return _tenant_response(tenant)
+
+
+@router.get("/current/webhook-signing", response_model=WebhookSigningResponse)
+async def get_webhook_signing(
+    ctx: TenantContext = Depends(require_role(TenantRole.ADMIN)),
+    session: AsyncSession = Depends(get_session, scope="function"),
+) -> WebhookSigningResponse:
+    tenant = await service.get_tenant(session, ctx.tenant_id)
+    return WebhookSigningResponse(
+        configured=tenant.webhook_secret is not None, created_at=tenant.webhook_secret_created_at
+    )
+
+
+@router.post("/current/webhook-signing", response_model=WebhookSecretResponse)
+async def rotate_webhook_signing(
+    ctx: TenantContext = Depends(require_role(TenantRole.ADMIN)),
+    session: AsyncSession = Depends(get_session, scope="function"),
+) -> WebhookSecretResponse:
+    """Create (or replace) the secret webhooks are signed with. Shown once."""
+    secret, created_at = await service.rotate_webhook_secret(session, ctx.tenant_id)
+    return WebhookSecretResponse(secret=secret, created_at=created_at)
 
 
 @router.get("/current/counts", response_model=NavCountsResponse)

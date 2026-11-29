@@ -12,8 +12,12 @@ alias of `asyncio.sleep` so tests can neutralise the backoff.
 """
 
 import asyncio
+import hashlib
+import hmac
 import ipaddress
+import json
 import logging
+import re
 import socket
 import time
 import uuid
@@ -103,6 +107,69 @@ async def check_webhook_destination(url: str) -> None:
             )
 
 
+# ---- Webhook payloads (QA remediation R5) ----------------------------------
+# A firing hands the webhook its event in config["_event"] and the workspace's
+# signing secret in config["_secret"] (rules/service.py). Neither is ever
+# stored with the rule.
+
+USER_AGENT = "IODriven-Webhook/1.0"
+_PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
+PLACEHOLDERS = ("rule", "rule_id", "device", "device_id", "metric", "value", "event", "time")
+
+
+def render_body(body: object, event: dict[str, Any]) -> object:
+    """The typed body with {{placeholders}} filled from the event. A string
+    that is exactly one placeholder takes the value as it is ("{{value}}" stays
+    a number); inside longer text it's written out. Unknown names are left as
+    typed, so a body that means "{{x}}" literally still works."""
+    if isinstance(body, dict):
+        return {k: render_body(v, event) for k, v in body.items()}
+    if isinstance(body, list):
+        return [render_body(v, event) for v in body]
+    if not isinstance(body, str):
+        return body
+    whole = _PLACEHOLDER.fullmatch(body.strip())
+    if whole and whole.group(1) in event:
+        return event[whole.group(1)]
+
+    def fill(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name not in event:
+            return match.group(0)
+        value = event[name]
+        return "" if value is None else str(value)
+
+    return _PLACEHOLDER.sub(fill, body)
+
+
+def signature_header(secret: str, timestamp: int, body: bytes) -> str:
+    """X-IODriven-Signature: `t=<unix seconds>,v1=<hex HMAC-SHA256 of
+    "<t>.<body>">`. Receivers recompute it with the same secret and reject
+    old timestamps (docs/webhooks.md)."""
+    mac = hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256)
+    return f"t={timestamp},v1={mac.hexdigest()}"
+
+
+def webhook_request(config: dict[str, Any], now: float) -> tuple[bytes, dict[str, str]]:
+    """The exact bytes and headers a webhook sends."""
+    event: dict[str, Any] = dict(config.get("_event") or {})
+    body = render_body(config.get("body", {}), event)
+    raw = json.dumps(body, separators=(",", ":"), default=str).encode()
+    headers = {"Content-Type": "application/json", "User-Agent": USER_AGENT}
+    for header, key in (
+        ("X-IODriven-Event", "event"),
+        ("X-IODriven-Rule-Id", "rule_id"),
+        ("X-IODriven-Device-Id", "device_id"),
+        ("X-IODriven-Delivery-Id", "delivery_id"),
+    ):
+        if event.get(key):
+            headers[header] = str(event[key])
+    secret = config.get("_secret")
+    if secret:
+        headers["X-IODriven-Signature"] = signature_header(str(secret), int(now), raw)
+    return raw, headers
+
+
 class WebhookExecutor:
     async def execute(self, config: dict[str, Any], ctx: ActionContext) -> ActionResult:
         _, timeout_s = parse_retry(config)
@@ -118,8 +185,9 @@ class WebhookExecutor:
                     {"url": _truncate(url), "error": _truncate(f"blocked: {exc}"), "blocked": True},
                 )
         try:
+            raw, headers = webhook_request(config, time.time())
             async with httpx.AsyncClient(timeout=timeout_s) as client:
-                response = await client.post(url, json=config.get("body", {}))
+                response = await client.post(url, content=raw, headers=headers)
         except httpx.HTTPError as exc:
             return ActionResult(
                 "failed",

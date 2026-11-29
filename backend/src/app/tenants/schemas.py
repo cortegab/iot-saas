@@ -162,3 +162,16 @@ class AddMemberRequest(BaseModel):
 
 class ChangeRoleRequest(BaseModel):
     role: TenantRole
+
+
+class WebhookSigningResponse(BaseModel):
+    """Whether the workspace signs its webhooks, and since when. The secret
+    itself is shown only once, by the rotate call."""
+
+    configured: bool
+    created_at: datetime | None = None
+
+
+class WebhookSecretResponse(BaseModel):
+    secret: str
+    created_at: datetime
