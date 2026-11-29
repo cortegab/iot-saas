@@ -70,7 +70,7 @@ export function AuthScreen({ children }: { children: ReactNode }) {
       </section>
       <main className="auth-wash flex flex-col items-center justify-center gap-7 bg-canvas px-4 py-7 lg:px-6 lg:py-10">
         <div className="w-full max-w-[410px]">{children}</div>
-        <p className="flex flex-wrap justify-center gap-4 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-ink-muted">
           <Link href="/" className="hover:text-ink">
             iodriven.tech
           </Link>
@@ -79,7 +79,7 @@ export function AuthScreen({ children }: { children: ReactNode }) {
           </Link>
           <span>© 2026 IO Driven</span>
           <LanguageSwitch className="-my-1" />
-        </p>
+        </div>
       </main>
     </div>
   );
