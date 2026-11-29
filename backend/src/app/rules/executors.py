@@ -96,8 +96,10 @@ async def check_webhook_destination(url: str) -> None:
     for raw in addresses:
         ip = ipaddress.ip_address(raw.split("%")[0])
         if not ip.is_global or ip.is_multicast:
+            # The resolved address stays out of the message: it would tell a
+            # workspace admin which internal hosts exist (QA 2026-11-28).
             raise BlockedDestinationError(
-                f"{parsed.hostname} resolves to {ip}, which isn't a public address"
+                f"{parsed.hostname} isn't a public address, so it can't be called"
             )
 
 

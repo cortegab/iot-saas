@@ -80,7 +80,9 @@ class RetryConfig(BaseModel):
 
 class WebhookAction(BaseModel):
     type: Literal["webhook"] = "webhook"
-    url: str = Field(min_length=1, max_length=2000)
+    # http(s) with a host, checked on save; whether the host is public is
+    # checked when the webhook runs (rules/executors.check_webhook_destination).
+    url: str = Field(min_length=1, max_length=2000, pattern=r"^[hH][tT][tT][pP][sS]?://[^/\s?#]+")
     body: dict[str, object] = Field(default_factory=dict)
     # Optional per-action override of the default retry policy (4 attempts,
     # exponential backoff, 5s per-attempt timeout).
