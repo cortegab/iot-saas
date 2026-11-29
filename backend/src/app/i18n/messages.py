@@ -63,6 +63,8 @@ ES: dict[str, str] = {
 # The API's fixed error messages, in Spanish. Messages built with values
 # (f-strings) and anything not listed stay in English.
 ERRORS_ES: dict[str, str] = {
+    "Someone saved this rule after you opened it. Reload to see their change, then edit again.": "Alguien guardó esta regla después de que la abriste. Recarga para ver su cambio y vuelve a editar.",
+    "A widget names a device this workspace doesn't have.": "Un widget usa un dispositivo que este espacio no tiene.",
     "A workspace needs at least one owner. Make someone else an owner first.": "Un espacio de trabajo necesita al menos un propietario. Primero haz propietario a otra persona.",
     "API key not found": "No se encontró la API key",
     "API keys can't do this": "Las API keys no pueden hacer esto",

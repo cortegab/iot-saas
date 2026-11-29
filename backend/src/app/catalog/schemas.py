@@ -121,6 +121,9 @@ class CatalogEntryUpdateRequest(BaseModel):
     # Explicit null clears the wiring; omitted leaves it unchanged.
     hardware: HardwareConfig | None = None
     runs_on: RunsOn | None = None
+    # Rename or remove keys that rules or widgets use (they stop working);
+    # without it such an update answers 409 (QA 2026-11-28).
+    force: bool = False
 
 
 class KeyUsageResponse(BaseModel):

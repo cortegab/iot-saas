@@ -679,6 +679,8 @@ export const en = {
       switches: " and can switch {count, plural, one {# actuator} other {# actuators}}",
       inputsUnavailable: "One or more inputs are unavailable",
       signalState: "{metric} from {device} is {state}",
+      signalStale: "out of date",
+      signalMissing: "missing",
       aDevice: "a device",
       cantNow: "Can't evaluate now",
       cantNowDetail: "{reason}. Missing data never fires or clears it.",
@@ -989,6 +991,9 @@ export const en = {
     beingSetUp: "Your workspace is being set up",
     beingSetUpBody: "An owner or admin is adding its devices and {rules}. What's there already is yours to look at.",
     lookAtDevices: "Look at devices",
+    trySimulated: "No board yet? Start with a simulated one",
+    trySimulatedBody: "It sends made-up readings within seconds and has a fan to switch, so you can try a rule and a dashboard now and connect real hardware later.",
+    trySimulatedAction: "Try a simulated device",
     template: "Create a device template",
     templateWhy: "What a kind of device sends and what it can switch.",
     newTemplate: "New template",
@@ -1039,6 +1044,11 @@ export const en = {
     lookAround: "Look around first",
   },
   notif: {
+    delivery: {
+      webhook: "Webhook delivery failed for \"{rule}\"",
+      email: "Email delivery failed for \"{rule}\"",
+      failedDetail: "{reason}. Retry it from Rules → Failed deliveries.",
+    },
     device: {
       online: "{device} is back online",
       onlineDetail: "It reconnected and sent its status.",
@@ -2763,6 +2773,7 @@ export const en = {
     tooWide: "This range is too wide to show every raw reading",
     aggregated: "Aggregated — {how}",
     loadFailed: "Couldn't load chart data.",
+    noReadings: "No readings in the last {range}",
   },
   ladder: {
     blockAnd: "Series: every element must be true (AND).",

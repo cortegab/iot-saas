@@ -1491,6 +1491,18 @@ async def _notify_delivery_failed(
             severity="warning",
             kind="delivery_failed",
             detail=f"{_failure_reason(detail)}. Retry it from Rules → Failed deliveries.",
+            i18n={
+                "message": {
+                    "key": f"delivery.{kind}"
+                    if kind in ("webhook", "email")
+                    else "delivery.webhook",
+                    "params": {"rule": rule_name},
+                },
+                "detail": {
+                    "key": "delivery.failedDetail",
+                    "params": {"reason": _failure_reason(detail)},
+                },
+            },
         )
     except Exception:
         log.exception("delivery-failed notification write failed for rule %s", rule_id)

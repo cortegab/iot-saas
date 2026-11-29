@@ -8,7 +8,7 @@ import uuid
 from collections import Counter
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dashboards.models import Dashboard
@@ -80,6 +80,28 @@ async def set_default(
     await tenants_service.set_default_dashboard(
         session, tenant_id, user_id, dashboard.id if dashboard else None
     )
+
+
+class ForeignDeviceError(ValueError):
+    """A widget names a device that isn't in this workspace."""
+
+
+async def check_widget_devices(
+    session: AsyncSession, tenant_id: uuid.UUID, layout: list[dict[str, Any]]
+) -> None:
+    """Every widget's device must be one of this workspace's (QA 2026-11-28:
+    another workspace's device id was saved; nothing leaked, the widget was
+    just broken)."""
+    ids = {str(w["device_id"]) for w in layout}
+    if not ids:
+        return
+    result = await session.execute(
+        text("SELECT id FROM devices WHERE tenant_id = :tenant_id AND id = ANY(:ids)"),
+        {"tenant_id": tenant_id, "ids": list(ids)},
+    )
+    found = {str(row[0]) for row in result}
+    if ids - found:
+        raise ForeignDeviceError("A widget names a device this workspace doesn't have.")
 
 
 async def update_dashboard(

@@ -777,8 +777,9 @@ one: a plain sentence first, the technical detail one step away (a "Technical no
   browser), clear error and loading states, and the workspace list when the account has more
   than one.
 - **Landing** (`(marketing)`, same tokens and fonts as the app), in this order:
-  - **Hero** (night): the three lines, one sentence, **Talk to us** and **See how it works**, the
-    rule card with its log beside them, and four figures on a hairline row.
+  - **Hero** (night): the three lines, one sentence, **Create a workspace** (primary, `/register`),
+    **Talk to us** and **See how it works**, the rule card with its log beside them, and four
+    figures on a hairline row.
   - **How it works:** four numbered steps (Sense · Decide · Act · Confirm and record), each with a
     folded **Technical note** (MQTT/TLS and credentials · in-memory rules before any write · QoS 1,
     expiry and retained state · batched history, rollups and retention).
@@ -797,7 +798,12 @@ one: a plain sentence first, the technical detail one step away (a "Technical no
   - **FAQ:** six questions, including retention, offline devices and tenant isolation.
   - A night **close** ("Tell us what you want to watch and what should happen.") and footer.
   - **Talk to us** (header, hero, close) opens the contact form dialog; there is no in-page form.
-    Signed-in visitors see **Open console** instead of **Sign in**.
+    Signed-in visitors see **Open console** instead of **Sign in**, and no **Create a workspace**.
+  - **Create a workspace** (hero and close) is the self-serve sign-up; Talk to us stays for
+    integrators and dedicated or on-premise deployments.
+  - **Language:** an **EN · ES** switch in the landing header (and in the footer of every account
+    page) shows the page in that language at once and remembers it (the `iod.lang` cookie, and the
+    account's saved language when signed in).
   - Cards fade up as they scroll into view (staggered per row); cards already on screen and
     reduced motion are left as they are, and the page reads complete without JavaScript.
 - **Privacy** (`/privacy`): a plain document page on the canvas, a night header bar with the mark
@@ -1285,3 +1291,4 @@ not a permission (the API still enforces roles).
 | 2026-11-26 | §8, §11a Spanish follow-up (L10): Workspace settings (with a new **Email language** field under Alerts, applied at once: the language of rule emails to the listed addresses), Members, API keys and the dashboards list in Spanish. API keys stay *API keys* (field term). |
 | 2026-11-26 | §9, §11a Spanish follow-up (L11): the rule editor in Spanish: steps and questions, When / If / Then / Behaviour forms, operators, validation messages and safety checks, the preview (replay, dry run, other rules), the rule sentence everywhere ("Cuando Temperatura de bay1 > 30 °C durante 10 s, encender Fan; cuando deje de cumplirse, volver a apagar Fan."), the peek, firing history, failed deliveries and versions. On/off actions say the verb (*encender / apagar / volver a apagar*). The Ladder view (expert) stays English. |
 | 2026-11-27 | §10 public pages follow landing demo 1 ("The story"): plainer wording with technical notes one click away; new sections Use cases, Who it's for and **For integrators**; the product tour, onboarding journey figure, network canvas, security cards, deployment comparison and in-page contact form are gone (Talk to us opens the dialog). The **rule card** replaces the network on the landing hero and on every account page's brand panel. Framer Motion is added for these public pages only; night tokens gain the rule card's accent, chart, breach and unknown tones. |
+| 2026-11-28 | §10 QA remediation R6: the landing gets a self-serve **Create a workspace** (hero and close; hidden when signed in), as QA found no way to sign up from it, and an **EN · ES** language switch in the landing header and the account pages' footer. |

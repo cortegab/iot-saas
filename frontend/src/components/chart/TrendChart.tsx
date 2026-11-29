@@ -453,7 +453,7 @@ export function TrendChart({
         <div ref={containerRef} className={fillHeight ? "h-full min-h-0" : ""} />
         {!hasPoints && (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-ink-muted">
-            No readings in the last {rangeLabel}
+            {tr("chart.noReadings", { range: rangeLabel })}
           </p>
         )}
       </div>

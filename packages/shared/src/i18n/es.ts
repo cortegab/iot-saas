@@ -680,6 +680,8 @@ export const es: Messages = {
       switches: " y puede conmutar {count, plural, one {# actuador} other {# actuadores}}",
       inputsUnavailable: "Una o más entradas no están disponibles",
       signalState: "{metric} de {device} está {state}",
+      signalStale: "desactualizado",
+      signalMissing: "sin datos",
       aDevice: "un dispositivo",
       cantNow: "No se puede evaluar ahora",
       cantNowDetail: "{reason}. Un dato faltante nunca la dispara ni la libera.",
@@ -990,6 +992,9 @@ export const es: Messages = {
     beingSetUp: "Tu espacio de trabajo se está configurando",
     beingSetUpBody: "Un propietario o administrador está agregando sus dispositivos y {rules}. Lo que ya existe lo puedes consultar.",
     lookAtDevices: "Ver dispositivos",
+    trySimulated: "¿Aún sin placa? Empieza con una simulada",
+    trySimulatedBody: "Envía lecturas inventadas en segundos y tiene un ventilador que encender, así puedes probar una regla y un dashboard ahora y conectar el hardware real después.",
+    trySimulatedAction: "Probar un dispositivo simulado",
     template: "Crea una plantilla",
     templateWhy: "Qué envía un tipo de equipo y qué puede conmutar.",
     newTemplate: "Nueva plantilla",
@@ -1040,6 +1045,11 @@ export const es: Messages = {
     lookAround: "Explorar primero",
   },
   notif: {
+    delivery: {
+      webhook: "No se pudo entregar el webhook de \"{rule}\"",
+      email: "No se pudo entregar el correo de \"{rule}\"",
+      failedDetail: "{reason}. Reinténtalo en Reglas → Entregas fallidas.",
+    },
     device: {
       online: "{device} está de nuevo en línea",
       onlineDetail: "Se reconectó y envió su estado.",
@@ -2764,6 +2774,7 @@ export const es: Messages = {
     tooWide: "Este rango es demasiado amplio para mostrar cada lectura sin procesar",
     aggregated: "Agregado: {how}",
     loadFailed: "No se pudieron cargar los datos de la gráfica.",
+    noReadings: "Sin lecturas en los últimos {range}",
   },
   ladder: {
     blockAnd: "Serie: todos los elementos deben cumplirse (AND).",

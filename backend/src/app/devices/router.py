@@ -4,7 +4,7 @@ Thin per CLAUDE.md §6 — validation and delegation only, business logic lives
 in devices/service.py.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog import service as catalog_service
@@ -23,6 +23,7 @@ from app.devices.schemas import (
 from app.health import service as health_service
 from app.health.models import DeviceMetricHealth
 from app.health.schemas import MetricHealthResponse
+from app.paging import MAX_LIMIT, OFFSET, set_total
 from app.tenants import service as tenants_service
 from app.tenants.deps import TenantContext, require_role, require_tenant_context
 from app.tenants.models import TenantRole
@@ -71,10 +72,20 @@ def _to_response(
 
 @router.get("", response_model=list[DeviceResponse])
 async def list_devices(
+    response: Response,
+    limit: int | None = Query(
+        None, ge=1, le=MAX_LIMIT, description="Rows per page; omitted = every device."
+    ),
+    offset: int = OFFSET,
     ctx: TenantContext = Depends(require_tenant_context),
     session: AsyncSession = Depends(get_session, scope="function"),
 ) -> list[DeviceResponse]:
-    devices = await service.list_devices(session, ctx.tenant_id)
+    """Every device by default (what the web and app use today). With `limit`,
+    one page by name plus the total in the paging header, for workspaces near
+    the 1,000-device design point (QA 2026-11-28)."""
+    devices = await service.list_devices(session, ctx.tenant_id, limit=limit, offset=offset)
+    if limit is not None:
+        set_total(response, await service.count_devices(session, ctx.tenant_id))
     return [_to_response(d) for d in devices]
 
 
