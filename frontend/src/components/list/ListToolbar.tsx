@@ -148,7 +148,7 @@ export function ListToolbar({
                   {o.tone && <Badge tone={o.tone} shape={o.shape} label={o.label} variant="indicator" />}
                   {o.label}
                   {o.count != null && (
-                    <span className={cn("font-semibold tabular-nums", o.alert && o.count > 0 ? "text-status-offline" : "text-ink")}>{o.count}</span>
+                    <span className={cn("font-semibold tabular-nums", o.alert && o.count > 0 ? "text-status-error-strong" : "text-ink")}>{o.count}</span>
                   )}
                 </button>
               );

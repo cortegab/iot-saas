@@ -514,6 +514,33 @@ class CatalogUsage(NamedTuple):
     actuators: dict[str, KeyUsage]
 
 
+async def keys_in_use_that_would_go(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    entry: DeviceCatalogEntry,
+    metrics: list[dict[str, Any]] | None,
+    actuators: list[dict[str, Any]] | None,
+) -> list[str]:
+    """Saved metric/actuator keys that an update renames or removes while a
+    rule or a dashboard widget still uses them (QA 2026-11-28: the API saved
+    such a rename and silently orphaned 15 rules; only the web warned)."""
+    usage = await get_catalog_usage(session, tenant_id, entry)
+    gone: list[str] = []
+    for items, saved, normalize, used in (
+        (metrics, entry.metrics, _normalize_metrics, usage.metrics),
+        (actuators, entry.actuators, _normalize_actuators, usage.actuators),
+    ):
+        if items is None:
+            continue
+        before = _keys_of(list(saved or []))
+        after = _keys_of(normalize(items, before))
+        for key in sorted(before - after):
+            u = used.get(key)
+            if u is not None and (u.rules or u.widgets):
+                gone.append(key)
+    return gone
+
+
 async def get_catalog_usage(
     session: AsyncSession, tenant_id: uuid.UUID, entry: DeviceCatalogEntry
 ) -> CatalogUsage:

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { RuleLoopCard } from "@/components/marketing/RuleLoopCard";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { useT } from "@/lib/i18n";
@@ -77,6 +78,7 @@ export function AuthScreen({ children }: { children: ReactNode }) {
             {t("auth.side.privacy")}
           </Link>
           <span>© 2026 IO Driven</span>
+          <LanguageSwitch className="-my-1" />
         </p>
       </main>
     </div>

@@ -121,7 +121,11 @@ export function PageHeader({
   // can't sit in a <p>: that breaks hydration.
   const Desc = typeof desc === "string" ? "p" : "div";
   const h1 = (
-    <h1 className="flex flex-wrap items-center gap-3 text-title font-semibold leading-[1.2] tracking-[-0.015em] text-ink">{title}</h1>
+    <h1 className="flex min-w-0 flex-wrap items-center gap-3 text-title font-semibold leading-[1.2] tracking-[-0.015em] text-ink">
+      {/* A long name with no spaces wraps instead of widening the page
+          (QA 2026-11-28: a 100-character device name scrolled 1,082 px). */}
+      {typeof title === "string" ? <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span> : title}
+    </h1>
   );
   return (
     <header className="flex flex-col gap-2">

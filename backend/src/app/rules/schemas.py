@@ -283,6 +283,9 @@ class ClientsCanRunRequest(BaseModel):
 
 
 class RuleUpdateRequest(BaseModel):
+    # The rule's updated_at as the editor loaded it: a save from a stale tab
+    # answers 409 instead of overwriting newer edits (QA 2026-11-28).
+    expected_updated_at: datetime | None = None
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
     trigger: TriggerRequest | None = None
@@ -346,6 +349,7 @@ class RuleResponse(BaseModel):
     enabled: bool
     # A manual-trigger rule an admin opened to Viewers: a scene (ease-of-use C5).
     clients_can_run: bool = False
+    updated_at: datetime | None = None
     created_at: datetime
     # Computed per request: can this rule currently evaluate (all inputs fresh)?
     health: RuleHealth

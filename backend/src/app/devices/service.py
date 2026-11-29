@@ -136,8 +136,18 @@ async def create_device(
     return device, secret
 
 
-async def list_devices(session: AsyncSession, tenant_id: uuid.UUID) -> list[Device]:
-    result = await session.execute(select(Device).where(Device.tenant_id == tenant_id))
+async def list_devices(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    *,
+    limit: int | None = None,
+    offset: int = 0,
+) -> list[Device]:
+    """Every device, or one page of them (by name) when `limit` is given."""
+    query = select(Device).where(Device.tenant_id == tenant_id)
+    if limit is not None:
+        query = query.order_by(Device.name, Device.id).limit(limit).offset(offset)
+    result = await session.execute(query)
     return list(result.scalars().all())
 
 

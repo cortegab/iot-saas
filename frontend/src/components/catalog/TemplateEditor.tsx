@@ -250,7 +250,9 @@ export function TemplateEditor({
             toast({ title: tr("tpl.created"), detail: tr(draft.enabled ? "tpl.createdOn" : "tpl.createdOff", { template: created.name }) });
             router.replace(`/templates/${created.id}`);
           } else {
-            await api.patch(`/catalog/${entryId}`, { ...body, ...parts });
+            // The person confirmed the keys rules or widgets use (above); the
+            // API refuses such a rename without `force`.
+            await api.patch(`/catalog/${entryId}`, { ...body, ...parts, ...(broken.length ? { force: true } : {}) });
             await mutate();
             toast({ title: tr("tpl.saved"), detail: before ? changeSummary(diffLines(before, draft, DIFF)) : undefined });
           }

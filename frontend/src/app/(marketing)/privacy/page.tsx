@@ -117,7 +117,7 @@ export default async function PrivacyPage() {
           <p className="max-w-[70ch]">
             You can change your name and password on the web, leave a workspace, and turn notifications off at any time. To have your
             account or a workspace&apos;s data deleted, or to get a copy of it, use <b>Talk to us</b> on{" "}
-            <Link href="/#deployment" className="text-accent hover:underline">
+            <Link href="/#deployment" className="text-accent underline underline-offset-2">
               iodriven.tech
             </Link>
             ; we answer within 30 days.

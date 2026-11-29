@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronDown, ChevronRight, Code2, House, Wrench } from "lucide-react";
+import { ChevronDown, Code2, House, Wrench } from "lucide-react";
+import { CreateWorkspaceButton } from "@/components/marketing/CreateWorkspaceButton";
 import { EnterButton } from "@/components/marketing/EnterButton";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
 import { RuleLoopCard } from "@/components/marketing/RuleLoopCard";
 import { TalkToUsButton } from "@/components/marketing/TalkToUsButton";
@@ -102,6 +104,7 @@ export default async function LandingPage() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <LanguageSwitch tone="night" className="mr-1" />
             <EnterButton />
             {/* Below sm the header can't fit both; the hero's Talk to us is right below. */}
             <TalkToUsButton className={cn(nightButtonClassName(), "max-sm:hidden")}>{c.nav.talk}</TalkToUsButton>
@@ -126,8 +129,9 @@ export default async function LandingPage() {
                   {c.hero.leadAfter}
                 </p>
                 <div className="mkt-fade mkt-fade-3 mt-7 flex flex-wrap gap-2.5">
-                  <TalkToUsButton className={nightButtonClassName({ size: "lg" })}>
-                    {c.nav.talk} <ChevronRight aria-hidden size={16} />
+                  <CreateWorkspaceButton />
+                  <TalkToUsButton className={nightButtonClassName({ kind: "ghost", size: "lg" })}>
+                    {c.nav.talk}
                   </TalkToUsButton>
                   <a href="#how" className={nightButtonClassName({ kind: "ghost", size: "lg" })}>
                     {c.hero.howLink}
@@ -299,8 +303,9 @@ export default async function LandingPage() {
             <h2 className="mx-auto max-w-[22ch] text-balance text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[40px]">{c.close.title}</h2>
             <p className="mt-3 text-[16px] text-night-muted">{c.close.body}</p>
             <div className="mt-7 flex flex-wrap justify-center gap-2.5">
-              <TalkToUsButton className={nightButtonClassName({ size: "lg" })}>
-                {c.nav.talk} <ChevronRight aria-hidden size={16} />
+              <CreateWorkspaceButton />
+              <TalkToUsButton className={nightButtonClassName({ kind: "ghost", size: "lg" })}>
+                {c.nav.talk}
               </TalkToUsButton>
               <EnterButton size="lg" />
             </div>

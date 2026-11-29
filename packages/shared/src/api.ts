@@ -577,7 +577,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Devices */
+        /**
+         * List Devices
+         * @description Every device by default (what the web and app use today). With `limit`,
+         *     one page by name plus the total in the paging header, for workspaces near
+         *     the 1,000-device design point (QA 2026-11-28).
+         */
         get: operations["list_devices_devices_get"];
         put?: never;
         /** Create Device */
@@ -1797,6 +1802,11 @@ export interface components {
             hardware?: components["schemas"]["HardwareConfig"] | null;
             /** Runs On */
             runs_on?: ("generic_firmware" | "own_code") | null;
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
         };
         /** CatalogMetric */
         CatalogMetric: {
@@ -3043,6 +3053,8 @@ export interface components {
              * @default false
              */
             clients_can_run: boolean;
+            /** Updated At */
+            updated_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3092,6 +3104,8 @@ export interface components {
         };
         /** RuleUpdateRequest */
         RuleUpdateRequest: {
+            /** Expected Updated At */
+            expected_updated_at?: string | null;
             /** Name */
             name?: string | null;
             /** Description */
@@ -4903,7 +4917,12 @@ export interface operations {
     };
     list_devices_devices_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rows per page; omitted = every device. */
+                limit?: number | null;
+                /** @description Rows to skip, newest first. */
+                offset?: number;
+            };
             header?: {
                 authorization?: string | null;
                 "X-Tenant-Id"?: string | null;

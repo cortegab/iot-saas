@@ -56,7 +56,13 @@ function unhealthySummary(rule: RuleResponse): string | null {
   const bad = rule.health.signals.filter((s) => s.state !== "fresh");
   if (bad.length === 0) return t("rules.page.inputsUnavailable");
   return bad
-    .map((s) => t("rules.page.signalState", { metric: s.metric, device: s.device_name ?? t("rules.page.aDevice"), state: s.state }))
+    .map((s) =>
+      t("rules.page.signalState", {
+        metric: s.metric,
+        device: s.device_name ?? t("rules.page.aDevice"),
+        state: s.state === "stale" ? t("rules.page.signalStale") : t("rules.page.signalMissing"),
+      }),
+    )
     .join("; ");
 }
 
@@ -142,7 +148,7 @@ export default function EditRulePage() {
                       ? t("editor.peek.firedLower", { count: fired })
                       : t("editor.peek.quietLower")}
                   {/* One state (Can't evaluate replaces Armed), and why, in words. */}
-                  {unhealthy && <span>· {unhealthy}. Missing data never fires or clears it.</span>}
+                  {unhealthy && <span>· {t("rules.page.cantNowDetail", { reason: unhealthy })}</span>}
                 </span>
               }
               title={rule.name}

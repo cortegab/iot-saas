@@ -4,9 +4,16 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 WidgetType = Literal["value_card", "trend_chart", "device_status", "actuator_control", "gauge"]
+
+
+# Layout bounds (QA 2026-11-28: 1,000 widgets of 10,000 x 10,000 were saved).
+MAX_WIDGETS = 60
+MAX_GRID = 24
+MAX_ROWS = 1000
+MAX_WIDGET_H = 40
 
 
 class Widget(BaseModel):
@@ -18,10 +25,10 @@ class Widget(BaseModel):
 
     id: str = Field(min_length=1, max_length=64)
     type: WidgetType
-    x: int = Field(ge=0)
-    y: int = Field(ge=0)
-    w: int = Field(ge=1)
-    h: int = Field(ge=1)
+    x: int = Field(ge=0, le=MAX_GRID)
+    y: int = Field(ge=0, le=MAX_ROWS)
+    w: int = Field(ge=1, le=MAX_GRID)
+    h: int = Field(ge=1, le=MAX_WIDGET_H)
     device_id: uuid.UUID
     # Required by value_card/trend_chart/gauge, unused by device_status/actuator_control.
     metric: str | None = None
@@ -38,7 +45,14 @@ class DashboardCreateRequest(BaseModel):
 
 class DashboardUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
-    layout: list[Widget] | None = None
+    layout: list[Widget] | None = Field(default=None, max_length=MAX_WIDGETS)
+
+    @field_validator("layout")
+    @classmethod
+    def _unique_ids(cls, v: list[Widget] | None) -> list[Widget] | None:
+        if v is not None and len({w.id for w in v}) != len(v):
+            raise ValueError("each widget needs its own id")
+        return v
 
 
 class DashboardResponse(BaseModel):
