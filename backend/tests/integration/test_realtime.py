@@ -104,25 +104,24 @@ async def test_ingest_publishes_realtime_telemetry_event(
     assert event["value"] == 31.5
 
 
-async def test_ack_publishes_realtime_command_ack_event(
+async def test_ack_for_an_unknown_command_publishes_nothing(
     app_session_factory: async_sessionmaker[AsyncSession],
     _mock_redis_publish: Any,
 ) -> None:
+    # R2 (QA 2026-11-28): an ack only counts once its command row exists. The
+    # live "acknowledged" event used to go out even when nothing matched,
+    # which hid acks that were never recorded.
     tenant_id = uuid.uuid4()
     device_id = uuid.uuid4()
     command_id = uuid.uuid4()
 
-    await commands_service.record_ack(app_session_factory, tenant_id, device_id, command_id)
+    matched = await commands_service.record_ack(
+        app_session_factory, tenant_id, device_id, command_id
+    )
 
-    calls = [
+    assert matched is False
+    assert not [
         c
         for c in _mock_redis_publish.call_args_list
         if c.args[0] == realtime_service.channel_for(tenant_id)
     ]
-    assert len(calls) == 1
-    event = json.loads(calls[0].args[1])
-    assert event == {
-        "type": "command_ack",
-        "command_id": str(command_id),
-        "device_id": str(device_id),
-    }

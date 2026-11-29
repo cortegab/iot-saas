@@ -58,6 +58,9 @@ class _Pace:
     last_sent_at: float
     last_value: Any
     pending: tuple[Any, ...] | None = None
+    # The id the waiting command will be published with (a manual command's
+    # id is chosen by the API, which already answered with it).
+    pending_id: uuid.UUID | None = None
     task: asyncio.Task[None] | None = None
 
 
@@ -130,6 +133,7 @@ async def dispatch_command(
     pace = _pace.get(key)
     if interval > 0 and pace is not None and now - pace.last_sent_at < interval:
         pace.pending = None if value == pace.last_value else args
+        pace.pending_id = command_id if pace.pending is not None else None
         if pace.pending is not None and pace.task is None:
             delay = interval - (now - pace.last_sent_at)
             pace.task = asyncio.create_task(_send_pending(key, delay))
@@ -159,12 +163,13 @@ async def _send_pending(key: tuple[uuid.UUID, str], delay: float) -> None:
         return
     pace.task = None
     pending, pace.pending = pace.pending, None
+    pending_id, pace.pending_id = pace.pending_id, None
     if pending is None:
         return
     pace.last_sent_at = time.monotonic()
     pace.last_value = pending[_VALUE_ARG]
     try:
-        await _publish_command(*pending)
+        await _publish_command(*pending, command_id=pending_id)
     except Exception:
         log.exception("deferred command to device=%s actuator=%s failed", key[0], key[1])
 
@@ -181,6 +186,7 @@ async def _publish_command(
     actuator: str,
     value: Any,
     requested_by: uuid.UUID | None = None,
+    *,
     command_id: uuid.UUID | None = None,
 ) -> uuid.UUID:
     """Publish now and record the command row. Returns its id."""
@@ -246,22 +252,29 @@ async def record_ack(
     tenant_id: uuid.UUID,
     device_id: uuid.UUID,
     command_id: uuid.UUID,
-) -> None:
+    acked_at: datetime | None = None,
+) -> bool:
+    """Mark a command acknowledged. False when no such command row exists
+    (yet): the device can answer before the row is written, because the
+    command is published first so nothing slows the send. The caller retries."""
     async with factory() as session, session.begin():
         await set_tenant_context(session, tenant_id)
-        await session.execute(
+        result = await session.execute(
             update(Command)
             .where(
                 Command.id == command_id,
                 Command.tenant_id == tenant_id,
                 Command.device_id == device_id,
             )
-            .values(acked_at=datetime.now(UTC))
+            .values(acked_at=acked_at or datetime.now(UTC))
         )
+    if not result.rowcount:  # type: ignore[attr-defined]
+        return False
     await realtime_service.publish_event(
         tenant_id,
         {"type": "command_ack", "command_id": str(command_id), "device_id": str(device_id)},
     )
+    return True
 
 
 CommandStatusFilter = Literal["confirmed", "pending", "no_response"]
@@ -337,7 +350,7 @@ async def request_manual_command(
     actuator: str,
     value: Any,
     requested_by: uuid.UUID | None = None,
-) -> None:
+) -> uuid.UUID:
     """Publish a manual-command request for app.worker's manual_command_loop
     to fulfil. This writes nothing to the database itself (dispatch_command
     does that once the worker actually publishes), so — unlike
@@ -345,6 +358,10 @@ async def request_manual_command(
     and no need to defer this publish via add_post_commit_callback.
     """
     tenant_slug = await tenants_service.get_tenant_slug(session, tenant_id)
+    # Chosen here so the API can answer with it; the worker publishes with it.
+    # A request folded by pacing into one already sent (same value) is never
+    # published, so this id then never appears in the command list.
+    command_id = uuid.uuid4()
     payload = json.dumps(
         {
             "tenant_id": str(tenant_id),
@@ -354,9 +371,11 @@ async def request_manual_command(
             "actuator": actuator,
             "value": value,
             "requested_by": str(requested_by) if requested_by else None,
+            "command_id": str(command_id),
         }
     )
     await redis_client.publish(MANUAL_COMMAND_CHANNEL, payload)
+    return command_id
 
 
 class ExpiredCommand(NamedTuple):
