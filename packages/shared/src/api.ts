@@ -2526,6 +2526,19 @@ export interface components {
             password: string;
         };
         /**
+         * ManualCommandAccepted
+         * @description The id the command is published with. A request that pacing folds
+         *     into one already sent with the same value is never published, so its id
+         *     never shows up in the command list.
+         */
+        ManualCommandAccepted: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
          * ManualCommandRequest
          * @description A dashboard-triggered actuator toggle (Phase 4) — validated the same
          *     as any other HTTP boundary input before commands.service.request_manual_command
@@ -6045,7 +6058,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ManualCommandAccepted"];
                 };
             };
             /** @description Validation Error */

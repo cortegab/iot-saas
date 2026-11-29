@@ -1094,6 +1094,11 @@ async def _dispatch_actions(
     or failing endpoint can no longer stall telemetry ingestion for every
     device, and each gets bounded exponential-backoff retry.
     """
+    # The firing changed this rule's state (armed, cooldown, latch): save it
+    # soon, not at the next maintenance tick, so a restart right after a
+    # firing doesn't fire it again (QA 2026-11-28: a restart 2 s after a
+    # firing re-fired the rule while the value was still high).
+    request_state_checkpoint()
     trigger_device_id = device_id
     outcomes: list[_ActionOutcome] = []
     deferred: list[_DeferredAction] = []
@@ -2276,6 +2281,27 @@ async def _simulate_replay(
 
 
 # ---- State durability: periodic Redis checkpoint of _rule_states ----------
+
+
+_checkpoint_task: asyncio.Task[None] | None = None
+CHECKPOINT_AFTER_FIRING_S = 0.2
+
+
+def request_state_checkpoint() -> None:
+    """Checkpoint _rule_states shortly, off the hot path. Firings within the
+    delay share one write."""
+    global _checkpoint_task
+    if _checkpoint_task is not None and not _checkpoint_task.done():
+        return
+    try:
+        _checkpoint_task = asyncio.get_running_loop().create_task(_checkpoint_soon())
+    except RuntimeError:  # no running loop (sync tests)
+        _checkpoint_task = None
+
+
+async def _checkpoint_soon() -> None:
+    await asyncio.sleep(CHECKPOINT_AFTER_FIRING_S)
+    await snapshot_rule_states()
 
 
 async def snapshot_rule_states() -> None:
