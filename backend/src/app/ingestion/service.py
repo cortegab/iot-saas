@@ -161,9 +161,11 @@ def allow_http_reading(device_id: uuid.UUID, now: float | None = None) -> bool:
 
 
 # A device timestamp outside this window is treated as absent (server time is
-# used): before 2020, or more than a day ahead of the server's clock.
+# used): before 2020, or more than a minute ahead of the server's clock (a
+# reading dated in the future would sit on charts as the "latest" value).
+# Boards set their clock over NTP (firmware 1.0+), so a minute is generous.
 EARLIEST_DEVICE_TIMESTAMP = 1577836800  # 2020-01-01T00:00:00Z
-MAX_DEVICE_CLOCK_AHEAD_SECONDS = 86400
+MAX_DEVICE_CLOCK_AHEAD_SECONDS = 60
 
 
 def reading_time(payload: TelemetryPayload) -> datetime:

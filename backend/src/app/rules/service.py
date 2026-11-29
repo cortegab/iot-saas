@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import i18n
 from app.auth import service as auth_service
+from app.catalog import service as catalog_service
 from app.commands import service as commands_service
 from app.config import settings
 from app.db import add_post_commit_callback, set_tenant_context
@@ -332,6 +333,41 @@ async def _validate_devices_in_tenant(
         )
 
 
+async def _validate_actuator_values(
+    session: AsyncSession, tenant_id: uuid.UUID, actions: list[dict[str, Any]]
+) -> None:
+    """Each actuator command must carry a value its actuator accepts (type,
+    allowed values): a rule or a scene can't send "bogus" to a fixed-list
+    actuator or text to a number. An actuator the template no longer has is
+    left to dispatch, which refuses it, so an old rule can still be edited."""
+    targets = [a for a in actions if a.get("type") == "actuator_command" and a.get("device_id")]
+    if not targets:
+        return
+    result = await session.execute(
+        text(
+            "SELECT id, catalog_entry_id FROM devices "
+            "WHERE tenant_id = :tenant_id AND id = ANY(:ids)"
+        ),
+        {"tenant_id": tenant_id, "ids": list({str(a["device_id"]) for a in targets})},
+    )
+    entry_of = {str(row[0]): row[1] for row in result}
+    definitions: dict[uuid.UUID, dict[str, dict[str, Any]]] = {}
+    for action in targets:
+        entry_id = entry_of.get(str(action["device_id"]))
+        if entry_id is None:
+            continue
+        if entry_id not in definitions:
+            definitions[entry_id] = await catalog_service.actuator_definitions(
+                session, tenant_id, entry_id
+            )
+        actuator = definitions[entry_id].get(action["actuator"])
+        if actuator is None:
+            continue
+        problem = catalog_service.actuator_value_problem(actuator, action.get("value"))
+        if problem:
+            raise RuleValidationError(f"{actuator.get('name') or action['actuator']} {problem}.")
+
+
 async def _sync_rule_devices(
     session: AsyncSession,
     tenant_id: uuid.UUID,
@@ -418,6 +454,7 @@ async def _persist_rule(
         condition, actions, trigger, clear_actions, _reset_condition(execution_policy)
     )
     await _validate_devices_in_tenant(session, tenant_id, set(device_map))
+    await _validate_actuator_values(session, tenant_id, [*actions, *clear_actions])
 
     rule = Rule(
         tenant_id=tenant_id,
@@ -712,6 +749,9 @@ async def update_rule(
         _reset_condition(rule.execution_policy),
     )
     await _validate_devices_in_tenant(session, tenant_id, set(device_map))
+    await _validate_actuator_values(
+        session, tenant_id, [*(rule.actions or []), *(rule.clear_actions or [])]
+    )
     await session.flush()
     await _sync_rule_devices(session, tenant_id, rule.id, device_map)
     await rule_versions.record_version(session, rule, before, author_id)
@@ -2498,6 +2538,7 @@ async def simulate_draft(
         condition, actions, trigger, clear_actions, _reset_condition(policy)
     )
     await _validate_devices_in_tenant(session, tenant_id, set(device_map))
+    await _validate_actuator_values(session, tenant_id, [*actions, *clear_actions])
     draft = Rule(
         id=uuid.uuid4(),
         tenant_id=tenant_id,

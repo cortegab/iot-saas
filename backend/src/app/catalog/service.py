@@ -6,6 +6,7 @@ Every function takes tenant_id explicitly — RLS enforces the tenant boundary
 """
 
 import json
+import math
 import re
 import uuid
 from typing import Any, NamedTuple
@@ -348,6 +349,38 @@ async def actuator_keys(
     device on this template may carry."""
     entry = await get_catalog_entry(session, tenant_id, entry_id)
     return _keys_of(list(entry.actuators or []))
+
+
+def actuator_value_problem(actuator: dict[str, Any], value: object) -> str | None:
+    """Why `value` can't be sent to this actuator, or None when it can.
+    The one check for manual commands and rule actions (scenes run rule
+    actions): the value's type must match the actuator's value_type, and an
+    actuator with allowed_values only takes one of them. Range limits come
+    from the wiring and are the firmware's to enforce."""
+    vtype = actuator.get("value_type", "bool")
+    allowed = actuator.get("allowed_values")
+    if vtype == "bool" and not isinstance(value, bool):
+        return "expects on or off (true or false)"
+    if vtype == "float" and (
+        isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value)
+    ):
+        return "expects a number"
+    if vtype == "string" and not isinstance(value, str):
+        return "expects text"
+    if allowed and value not in allowed:
+        shown = ", ".join(str(v) for v in allowed)
+        return f"takes only one of: {shown}"
+    return None
+
+
+async def actuator_definitions(
+    session: AsyncSession, tenant_id: uuid.UUID, entry_id: uuid.UUID
+) -> dict[str, dict[str, Any]]:
+    """A template's actuators by wire key."""
+    entry = await get_catalog_entry(session, tenant_id, entry_id)
+    return {
+        a["key"]: a for a in (entry.actuators or []) if isinstance(a.get("key"), str) and a["key"]
+    }
 
 
 async def update_catalog_entry(
