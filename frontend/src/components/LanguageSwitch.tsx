@@ -42,7 +42,7 @@ export function LanguageSwitch({ tone = "plain", className }: { tone?: "night" |
               tone === "night"
                 ? l === locale
                   ? "text-white"
-                  : "text-night-dim hover:text-white"
+                  : "text-night-muted hover:text-white"
                 : l === locale
                   ? "text-ink"
                   : "text-ink-muted hover:text-ink",
