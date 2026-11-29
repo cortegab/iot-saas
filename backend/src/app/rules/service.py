@@ -1052,6 +1052,35 @@ class _ActionOutcome(NamedTuple):
     command_id: uuid.UUID | None
 
 
+def _webhook_event(
+    rule: Rule,
+    edge: Edge,
+    trigger_source: str,
+    device_id: uuid.UUID | None,
+    device_slug: str | None,
+    metric: str | None,
+    value: float | None,
+    timestamp: datetime,
+) -> dict[str, Any]:
+    """What a webhook can say about its firing (R5): the X-IODriven-* headers
+    and the body's {{placeholders}} (rules/executors.render_body)."""
+    if trigger_source == "metric":
+        event = "cleared" if edge == "clear" else "fired"
+    else:
+        event = trigger_source
+    return {
+        "rule": rule.name,
+        "rule_id": str(rule.id),
+        "device": device_slug,
+        "device_id": str(device_id) if device_id else None,
+        "metric": metric,
+        "value": value,
+        "event": event,
+        "time": timestamp.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+        "delivery_id": str(uuid.uuid4()),
+    }
+
+
 class _DeferredAction(NamedTuple):
     """A webhook or email action to run in a background task after the
     execution record commits — so a slow/failing endpoint can't stall the
@@ -1156,7 +1185,25 @@ async def _dispatch_actions(
                     _ActionOutcome("actuator_command", action_index, "success", detail, sent_id)
                 )
             elif action_type == "webhook":
-                deferred.append(_DeferredAction("webhook", action_index, dict(action)))
+                deferred.append(
+                    _DeferredAction(
+                        "webhook",
+                        action_index,
+                        {
+                            **action,
+                            "_event": _webhook_event(
+                                rule,
+                                edge,
+                                trigger_source,
+                                device_id,
+                                device_slug,
+                                metric,
+                                value,
+                                timestamp,
+                            ),
+                        },
+                    )
+                )
             elif action_type == "email":
                 deferred.append(_DeferredAction("email", action_index, dict(action)))
             elif action_type != "notification":
@@ -1509,7 +1556,10 @@ async def _run_deferred_action(
                         "body": descriptor.config["message"],
                     }
             else:  # webhook
-                config = descriptor.config
+                config = {
+                    **descriptor.config,
+                    "_secret": await tenants_service.webhook_secret_for(factory, tenant_id),
+                }
             result = await executors.execute_with_retry(descriptor.kind, config, ctx)
             await _write_deferred_result(
                 factory,

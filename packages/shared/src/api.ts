@@ -243,6 +243,27 @@ export interface paths {
         patch: operations["update_current_tenant_tenants_current_patch"];
         trace?: never;
     };
+    "/tenants/current/webhook-signing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Webhook Signing */
+        get: operations["get_webhook_signing_tenants_current_webhook_signing_get"];
+        put?: never;
+        /**
+         * Rotate Webhook Signing
+         * @description Create (or replace) the secret webhooks are signed with. Shown once.
+         */
+        post: operations["rotate_webhook_signing_tenants_current_webhook_signing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/current/counts": {
         parameters: {
             query?: never;
@@ -1514,7 +1535,9 @@ export interface paths {
         /**
          * Ready
          * @description 200 when the database, Redis, the worker and telemetry storage are all
-         *     working; 503 with the failing check otherwise.
+         *     working; 503 with the failing check otherwise. Always JSON: it opens its
+         *     own database session, so a broken connection can't turn into a 500 when
+         *     the request ends (QA 2026-11-28).
          */
         get: operations["ready_health_ready_get"];
         put?: never;
@@ -3446,6 +3469,27 @@ export interface components {
             /** Timeout S */
             timeout_s?: number | null;
         };
+        /** WebhookSecretResponse */
+        WebhookSecretResponse: {
+            /** Secret */
+            secret: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * WebhookSigningResponse
+         * @description Whether the workspace signs its webhooks, and since when. The secret
+         *     itself is shown only once, by the rotate call.
+         */
+        WebhookSigningResponse: {
+            /** Configured */
+            configured: boolean;
+            /** Created At */
+            created_at?: string | null;
+        };
         /**
          * Widget
          * @description One grid item. Kept deliberately loose — a widget referencing a
@@ -4016,6 +4060,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_webhook_signing_tenants_current_webhook_signing_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSigningResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_webhook_signing_tenants_current_webhook_signing_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSecretResponse"];
                 };
             };
             /** @description Validation Error */

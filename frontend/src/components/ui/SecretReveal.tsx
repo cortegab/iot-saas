@@ -178,7 +178,7 @@ export function SecretReveal({
               onChange={(e) => setStored(e.target.checked)}
               className="h-4 w-4 accent-[var(--color-accent)]"
             />
-            I&apos;ve stored it
+            {t("connect2.stored")}
           </label>
         )}
         {onDismiss && (

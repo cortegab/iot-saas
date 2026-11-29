@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 
 from sqlalchemy import func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.catalog import service as catalog_service
 from app.db import set_tenant_context
@@ -619,3 +619,33 @@ async def accept_invitation(
     invitation = result.scalar_one()
     invitation.accepted_at = datetime.now(UTC)
     await session.flush()
+
+
+# ---- Webhook signing (QA remediation R5) -------------------------------------
+
+WEBHOOK_SECRET_PREFIX = "whsec_"
+
+
+async def rotate_webhook_secret(
+    session: AsyncSession, tenant_id: uuid.UUID
+) -> tuple[str, datetime]:
+    """A new signing secret for the workspace's webhooks; the old one stops
+    signing at once. Shown once to the caller."""
+    tenant = await session.get(Tenant, tenant_id)
+    if tenant is None:
+        raise LookupError(tenant_id)
+    tenant.webhook_secret = WEBHOOK_SECRET_PREFIX + secrets.token_urlsafe(32)
+    tenant.webhook_secret_created_at = datetime.now(UTC)
+    await session.flush()
+    return tenant.webhook_secret, tenant.webhook_secret_created_at
+
+
+async def webhook_secret_for(
+    factory: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID
+) -> str | None:
+    """The secret webhooks are signed with (None = unsigned). Read by the
+    worker's webhook deliveries, under the tenant's own RLS context."""
+    async with factory() as session, session.begin():
+        await set_tenant_context(session, tenant_id)
+        result = await session.execute(select(Tenant.webhook_secret).where(Tenant.id == tenant_id))
+        return result.scalar_one_or_none()
