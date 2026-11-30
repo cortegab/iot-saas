@@ -17,21 +17,32 @@ docker run -d --name iot-restore-test \
   timescale/timescaledb:2.17.2-pg16
 
 # 3. Copy the dump in and restore it there.
-docker cp /var/backups/iot-saas/iot-<timestamp>.dump iot-restore-test:/tmp/restore.dump
+#    The image's fresh `iot` database is empty and already has TimescaleDB, which
+#    is what the restore needs. Never add --clean: it drops the timescaledb
+#    extension and the restore comes out without hypertables or rollups.
+#    Errors about the role iot_app are expected here (it only exists in production).
+docker cp ~/backups/iot-<timestamp>.dump iot-restore-test:/tmp/restore.dump
 docker exec iot-restore-test psql -U iot -d iot -c "SELECT timescaledb_pre_restore();"
-docker exec iot-restore-test pg_restore -U iot -d iot --clean --if-exists --no-owner /tmp/restore.dump
+docker exec iot-restore-test pg_restore -U iot -d iot --no-owner --no-privileges /tmp/restore.dump
 docker exec iot-restore-test psql -U iot -d iot -c "SELECT timescaledb_post_restore();"
 
 # 4. Verify — row counts on a couple of tables, hypertable list, most recent telemetry timestamp.
 docker exec iot-restore-test psql -U iot -d iot -c "SELECT * FROM timescaledb_information.hypertables;"
 docker exec iot-restore-test psql -U iot -d iot -c "SELECT max(time) FROM telemetry;"
 docker exec iot-restore-test psql -U iot -d iot -c "SELECT count(*) FROM tenants;"
+#    Compare with production: the same counts and latest reading as the dump's time.
 
 # 5. Tear down the scratch container.
 docker rm -f iot-restore-test
 ```
 
 If any step fails, the backup process is broken — fix it now, not during an actual incident.
+
+**Drill log**
+
+| Date | Dump | Result |
+|---|---|---|
+| 2026-11-29 | 1.1 MB, `~/backups/iot-20261129T180033Z.dump` | Pass, after fixing this procedure: 5 tenants, 5 users, 11 devices, 7 rules, 57,413 telemetry rows, latest reading, hypertable, both rollups, 9 jobs and schema `a7d3e9f1c5b8` identical to production. The earlier `--clean` step had dropped the TimescaleDB extension (22 tables, no telemetry); `restore.sh` had the same flaw and is fixed too. |
 
 ## Real restore (production is down or corrupted)
 

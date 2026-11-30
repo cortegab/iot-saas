@@ -234,7 +234,16 @@ sudo systemctl enable --now iot-saas-backup.timer iot-saas-cert-renew.timer
 ```
 
 Adjust `WorkingDirectory=` in the two `.service` files first if the repo isn't at
-`/home/deploy/iot-saas`. Then:
+`/home/deploy/iot-saas`.
+
+**Without sudo** (what production runs since 2026-11-29): the same two scripts from the `deploy`
+user's crontab (`crontab -l` shows them):
+```
+0 3 * * * cd $HOME/iot-saas && BACKUP_DIR=$HOME/backups BACKUP_ALLOW_LOCAL_ONLY=1 bash infra/backups/backup.sh >> $HOME/logs/backup.log 2>&1
+0 4 * * 1 cd $HOME/iot-saas && bash infra/backups/renew-certs.sh >> $HOME/logs/cert-renew.log 2>&1
+```
+Certificates are checked weekly, not daily, because `renew-certs.sh` restarts EMQX on every run.
+Drop `BACKUP_ALLOW_LOCAL_ONLY=1` once `RCLONE_REMOTE` is set. Then:
 
 1. Run `bash infra/backups/backup.sh` once by hand and confirm a `.dump` file lands in
    `/var/backups/iot-saas/`.
