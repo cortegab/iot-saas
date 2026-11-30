@@ -158,6 +158,8 @@ export const es: Messages = {
     cleared: "{value} °C · bajo 28, fan1 → apagar",
   },
   auth: {
+    opening: "Ya iniciaste sesión. Abriendo tu espacio…",
+    openingLink: "Continuar",
     email: "Correo electrónico",
     password: "Contraseña",
     yourName: "Tu nombre",
