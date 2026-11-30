@@ -47,16 +47,16 @@ If any step fails, the backup process is broken — fix it now, not during an ac
 ## Real restore (production is down or corrupted)
 
 1. Confirm you're restoring into the right place: check `infra/.env.prod`'s `POSTGRES_DB` matches
-   what you expect, and that you have the right dump file (`ls -lt /var/backups/iot-saas/`, or pull
+   what you expect, and that you have the right dump file (`ls -lt /home/deploy/backups/`, or pull
    the latest from the off-host `rclone` remote if the local disk is what's gone:
-   `rclone copy offsite:iot-saas-backups /var/backups/iot-saas/ --include "iot-<date>*"`).
+   `rclone copy offsite:iot-saas-backups /home/deploy/backups/ --include "iot-<date>*"`).
 2. Stop the app so nothing writes to the database mid-restore:
    ```bash
    docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod stop api worker
    ```
 3. Run the restore:
    ```bash
-   bash infra/backups/restore.sh /var/backups/iot-saas/iot-<timestamp>.dump
+   bash infra/backups/restore.sh /home/deploy/backups/iot-<timestamp>.dump
    ```
 4. Verify (same queries as the rehearsal step above), then bring the app back:
    ```bash
