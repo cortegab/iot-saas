@@ -11,4 +11,7 @@ Requires=docker.service
 Type=oneshot
 User=deploy
 WorkingDirectory=/home/deploy/iot-saas
+# deploy can't create /var/backups/iot-saas (backup.sh's default), so dumps
+# go to its home. RCLONE_REMOTE / BACKUP_ALLOW_LOCAL_ONLY live in infra/.env.prod.
+Environment=BACKUP_DIR=/home/deploy/backups
 ExecStart=/usr/bin/env bash infra/backups/backup.sh

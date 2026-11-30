@@ -1,8 +1,10 @@
 [Unit]
-Description=Check/renew iot-saas TLS certificate daily
+Description=Check/renew iot-saas TLS certificate weekly
 
 [Timer]
-OnCalendar=*-*-* 04:00:00
+# Weekly, not daily: renew-certs.sh restarts EMQX on every run (devices
+# reconnect), and certbot renews within 30 days of expiry anyway.
+OnCalendar=Mon *-*-* 04:00:00
 RandomizedDelaySec=15m
 Persistent=true
 

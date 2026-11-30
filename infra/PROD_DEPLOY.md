@@ -236,17 +236,19 @@ sudo systemctl enable --now iot-saas-backup.timer iot-saas-cert-renew.timer
 Adjust `WorkingDirectory=` in the two `.service` files first if the repo isn't at
 `/home/deploy/iot-saas`.
 
-**Without sudo** (what production runs since 2026-11-29): the same two scripts from the `deploy`
-user's crontab (`crontab -l` shows them):
-```
-0 3 * * * cd $HOME/iot-saas && BACKUP_DIR=$HOME/backups BACKUP_ALLOW_LOCAL_ONLY=1 bash infra/backups/backup.sh >> $HOME/logs/backup.log 2>&1
-0 4 * * 1 cd $HOME/iot-saas && bash infra/backups/renew-certs.sh >> $HOME/logs/cert-renew.log 2>&1
-```
-Certificates are checked weekly, not daily, because `renew-certs.sh` restarts EMQX on every run.
-Drop `BACKUP_ALLOW_LOCAL_ONLY=1` once `RCLONE_REMOTE` is set. Then:
+Production runs these timers since 2026-11-30. The `deploy` user may run exactly the commands
+above without a password (`/etc/sudoers.d/iot-saas-deploy`, installed by root), so a deploy key can
+manage them. Notes:
+- Dumps go to `/home/deploy/backups` (`deploy` can't create `/var/backups/iot-saas`).
+- The certificate check is **weekly** (Monday 04:00 UTC): `renew-certs.sh` restarts EMQX on every
+  run, and certbot renews within 30 days of expiry.
+- `RCLONE_REMOTE` and, until it is set, `BACKUP_ALLOW_LOCAL_ONLY=1` go in `infra/.env.prod`
+  (`backup.sh` reads it).
+
+Then:
 
 1. Run `bash infra/backups/backup.sh` once by hand and confirm a `.dump` file lands in
-   `/var/backups/iot-saas/`.
+   `/home/deploy/backups/`.
 2. Set `RCLONE_REMOTE` in the environment (or edit the script's default) so backups leave the host —
    see `infra/backups/backup.sh`'s header comment. A backup that only exists on the VPS you're
    protecting against isn't a backup. Until it is set, `backup.sh` writes the dump and then

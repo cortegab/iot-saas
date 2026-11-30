@@ -8,7 +8,7 @@
 # to fully replace. Confirmation is required (type the database name back).
 #
 # Usage:
-#   bash infra/backups/restore.sh /var/backups/iot-saas/iot-20260101T000000Z.dump
+#   bash infra/backups/restore.sh /home/deploy/backups/iot-20260101T000000Z.dump
 #
 # See infra/backups/RESTORE_RUNBOOK.md for the full drill, including how to
 # rehearse this against a scratch database before you ever need it for real.
