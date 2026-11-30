@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Building2, ChevronRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +15,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ApiRequestError, apiClient } from "@/lib/api-client";
 import { toRole } from "@/lib/permissions";
 import { safeNext } from "@/lib/safe-next";
+import { useQueryParam } from "@/lib/use-query-param";
 import type { components } from "@/types/api";
 import { useT } from "@/lib/i18n";
 
@@ -28,8 +29,9 @@ export default function LoginPage() {
   const { adoptSession } = useAuth();
   const router = useRouter();
   const t = useT();
-  const params = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const nextParam = useQueryParam("next");
+  const resetParam = useQueryParam("reset");
+  const next = safeNext(nextParam ?? null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export default function LoginPage() {
       const data = await apiClient.post<TokenPairResponse>("/auth/login", {}, { email, password });
       // An explicit destination (an invite link, a deep link) wins; otherwise
       // more than one workspace means asking which one.
-      if (data.memberships.length > 1 && !params.get("next")) setChoosing(data);
+      if (data.memberships.length > 1 && !nextParam) setChoosing(data);
       else enter(data);
     } catch (err) {
       setFailures((n) => n + 1);
@@ -111,11 +113,11 @@ export default function LoginPage() {
       }
     >
       <GoogleSignIn
-        onSession={(data) => (data.memberships.length > 1 && !params.get("next") ? setChoosing(data) : enter(data))}
+        onSession={(data) => (data.memberships.length > 1 && !nextParam ? setChoosing(data) : enter(data))}
         onError={setError}
       />
       <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-3.5">
-        {params.get("reset") === "1" && <Callout>{t("auth.login.passwordChanged")}</Callout>}
+        {resetParam === "1" && <Callout>{t("auth.login.passwordChanged")}</Callout>}
         {error && (
           <Callout tone="error">
             <span role="alert">

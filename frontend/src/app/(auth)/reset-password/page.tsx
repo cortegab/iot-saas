@@ -2,12 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { ApiRequestError, apiClient } from "@/lib/api-client";
+import { useQueryParam } from "@/lib/use-query-param";
 import { useT } from "@/lib/i18n";
 
 /** Choose a new password from an emailed link (`?token=`). Every other
@@ -15,7 +16,8 @@ import { useT } from "@/lib/i18n";
 export default function ResetPasswordPage() {
   const router = useRouter();
   const t = useT();
-  const token = useSearchParams().get("token") ?? "";
+  const tokenParam = useQueryParam("token");
+  const token = tokenParam ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [touched, setTouched] = useState(false);
@@ -47,6 +49,8 @@ export default function ResetPasswordPage() {
     </Link>
   );
 
+  // Not read yet (first render): don't flash "this link isn't valid".
+  if (tokenParam === undefined) return null;
   if (!token) {
     return (
       <AuthCard title={t("auth.reset.incompleteTitle")} description={t("auth.reset.incompleteDescription")} footer={footer}>
