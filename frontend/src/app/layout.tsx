@@ -36,6 +36,13 @@ const GeistMono = localFont({
  * attribute is the only diff). */
 const THEME_INIT = `(function(){try{var t=localStorage.getItem('iot-saas:theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
 
+/** After a deploy, a tab opened before it still runs the old build. Its next
+ * navigation asks for script chunks the new server no longer has, React can't
+ * render, and the page stays blank (QA W11-6; seen on /login twice). When a
+ * Next.js script fails to load, reload the page once to pick up the new
+ * build. sessionStorage stops a loop if the reload doesn't help. */
+const CHUNK_RELOAD = `(function(){var K='iot-saas:chunk-reload';function stale(m){return /ChunkLoadError|Loading chunk|Loading CSS chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(String(m||''));}function reload(){try{var last=+sessionStorage.getItem(K)||0;if(Date.now()-last<30000)return;sessionStorage.setItem(K,String(Date.now()));}catch(e){}location.reload();}window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&/\\/_next\\//.test(t.src||'')){reload();return;}if(stale(e&&(e.message||(e.error&&e.error.name)))){reload();}},true);window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;if(stale(r&&(r.name+' '+r.message)))reload();});})();`;
+
 export const metadata = {
   title: "IO Driven",
   description: "IoT telemetry, rules, and actuator control",
@@ -54,6 +61,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             won't hoist an inline script, and a <script> child of <html> is
             invalid — <body> is the correct spot in the App Router. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+        <script dangerouslySetInnerHTML={{ __html: CHUNK_RELOAD }} />
         <I18nProvider initialLocale={locale}>
           <AuthProvider>
             <ToastProvider>{children}</ToastProvider>

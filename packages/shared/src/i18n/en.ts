@@ -157,6 +157,8 @@ export const en = {
     cleared: "{value} °C · below 28, fan1 → off",
   },
   auth: {
+    opening: "You're signed in. Opening your workspace…",
+    openingLink: "Continue",
     email: "Email",
     password: "Password",
     yourName: "Your name",
