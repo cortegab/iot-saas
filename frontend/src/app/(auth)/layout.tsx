@@ -1,33 +1,31 @@
 "use client";
 
-import { Suspense, useEffect, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthScreen } from "@/components/auth/AuthCard";
 import { useT } from "@/lib/i18n";
 import { safeNext } from "@/lib/safe-next";
+import { useQueryParam } from "@/lib/use-query-param";
 
-// useSearchParams() needs a Suspense boundary, or `next build` refuses to
-// prerender the page (`pnpm dev` doesn't check, so it only fails in prod).
-// This one boundary also covers the pages below that read the query
-// themselves (login's ?next, reset-password's ?token).
+// No Suspense boundary: the query (login's ?next, reset-password's ?token) is
+// read with useQueryParam, which never suspends. The old boundary had a null
+// fallback that stayed on screen in the production build after Back → Sign in.
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return (
-    <Suspense fallback={null}>
-      <AuthGate>{children}</AuthGate>
-    </Suspense>
-  );
+  return <AuthGate>{children}</AuthGate>;
 }
 
 function AuthGate({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const nextParam = useQueryParam("next");
+  const next = safeNext(nextParam ?? null);
 
   useEffect(() => {
-    if (status === "authenticated") router.replace(next);
-  }, [status, router, next]);
+    // Wait until ?next= is read, or a deep link would land on home instead.
+    if (status === "authenticated" && nextParam !== undefined) router.replace(next);
+  }, [status, router, next, nextParam]);
 
   // Never a blank page while the redirect runs (QA W11-6): say where it goes,
   // with a link in case the client-side redirect doesn't happen.
