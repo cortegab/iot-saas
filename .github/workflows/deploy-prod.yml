@@ -40,7 +40,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       published: ${{ steps.version.outputs.needed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Configure SSH
         run: |
@@ -179,9 +179,12 @@ jobs:
           # Certificate renewal and backups run from systemd timers installed
           # once by hand (PROD_DEPLOY.md §10). They were found missing on
           # 2026-11-28, a day before the certificate expired: say so loudly.
-          for t in iot-saas-cert-renew.timer iot-saas-backup.timer; do
-            systemctl is-enabled "\$t" >/dev/null 2>&1 \
-              || echo "::warning::\$t is not installed on the VPS (PROD_DEPLOY.md §10)"
+          # A crontab entry for the deploy user counts too (no sudo needed).
+          for job in cert-renew:renew-certs.sh backup:backup.sh; do
+            name="\${job%%:*}"; script="\${job#*:}"
+            systemctl is-enabled "iot-saas-\$name.timer" >/dev/null 2>&1 \
+              || crontab -l 2>/dev/null | grep -v '^#' | grep -q "\$script" \
+              || echo "::warning::nothing runs \$script on a schedule on the VPS (PROD_DEPLOY.md §10)"
           done
           EOF
 
