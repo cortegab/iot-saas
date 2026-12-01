@@ -5,6 +5,7 @@ import { CreateWorkspaceButton } from "@/components/marketing/CreateWorkspaceBut
 import { EnterButton } from "@/components/marketing/EnterButton";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
+import { SectionsMenu } from "@/components/marketing/SectionsMenu";
 import { RuleLoopCard } from "@/components/marketing/RuleLoopCard";
 import { TalkToUsButton } from "@/components/marketing/TalkToUsButton";
 import { nightButtonClassName } from "@/components/marketing/night";
@@ -91,23 +92,27 @@ export default async function LandingPage() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[rgba(148,163,184,0.14)] bg-[rgba(9,13,27,0.82)] backdrop-blur-md">
-        <div className={cn(INNER, "flex h-[62px] items-center gap-5")}>
+        <div className={cn(INNER, "flex h-[62px] items-center gap-4")}>
           <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[18px] font-bold tracking-[-0.01em] text-white">
             <BrandMark />
-            IO Driven
+            {/* Narrow phones keep the mark only, so sign-in and the menu fit. */}
+            <span className="max-[419px]:sr-only">IO Driven</span>
           </Link>
-          <nav aria-label={c.nav.label} className="ml-3 hidden items-center gap-0.5 lg:flex">
+          {/* One row only where all seven fit (Spanish is the long one); below
+              xl they move into the menu button. */}
+          <nav aria-label={c.nav.label} className="hidden items-center xl:flex">
             {c.nav.items.map(([id, label]) => (
-              <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-lg px-2.5 py-2 text-sm text-[#b8c4d6] hover:bg-[rgba(148,163,184,0.12)] hover:text-white">
+              <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-lg px-2 py-2 text-sm text-[#b8c4d6] hover:bg-[rgba(148,163,184,0.12)] hover:text-white">
                 {label}
               </a>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <LanguageSwitch tone="night" className="mr-1" />
+            <LanguageSwitch tone="night" />
             <EnterButton />
             {/* Below sm the header can't fit both; the hero's Talk to us is right below. */}
             <TalkToUsButton className={cn(nightButtonClassName(), "max-sm:hidden")}>{c.nav.talk}</TalkToUsButton>
+            <SectionsMenu label={c.nav.menu} items={c.nav.items} className="xl:hidden" />
           </div>
         </div>
       </header>
