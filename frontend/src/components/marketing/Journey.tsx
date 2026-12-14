@@ -88,7 +88,7 @@ export function Journey({ withDetails = true }: { withDetails?: boolean }) {
               </div>
               <p className="text-[14.5px] leading-relaxed text-ink-muted">{body}</p>
               {withDetails && (
-                <details className="group col-start-2 w-full border-t border-dashed border-border pt-2.5 text-left">
+                <details className="group col-start-2 w-full border-t border-dashed border-border pt-2.5 text-left md:mt-auto">
                   <summary className="cursor-pointer list-none font-mono text-[12.5px] font-medium text-accent [&::-webkit-details-marker]:hidden">
                     <span aria-hidden className="group-open:hidden">{"+ "}</span>
                     <span aria-hidden className="hidden group-open:inline">{"– "}</span>
