@@ -5,6 +5,7 @@ import { serverLocale } from "@/lib/i18n-server";
 export const metadata = {
   title: "Privacy · IO Driven",
   description: "What IO Driven and its mobile app collect, why, where it's kept and how to have it deleted.",
+  alternates: { canonical: "/privacy" },
 };
 
 const UPDATED = "7 November 2026";
