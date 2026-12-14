@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IO Driven · Site demo F: Role-first</title>
+<link rel="icon" href="../../io-driven-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../landing/tokens.css">
+<link rel="stylesheet" href="site.css">
+<style>
+/* F · Role-first: dark by default. The three roles are the main navigation
+   and the first choice on Home; use cases scroll past a sticky photo. */
+.fhero { padding: 72px 0 24px; }
+.fhero .inner { display: grid; gap: 40px; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; }
+@media (max-width: 960px) { .fhero .inner { grid-template-columns: minmax(0, 1fr); } .fhero .hcard { justify-self: start; } }
+.fhero .eyebrow { color: var(--night-sky); }
+.fhero h1 { margin: 0; font-size: clamp(36px, 5.2vw, 60px); line-height: 1.03; letter-spacing: -.04em; font-weight: 600; color: #fff; text-wrap: balance; }
+.fhero h1 span { display: block; color: #93a4bd; }
+.fhero .lead { color: var(--night-muted); font-size: 17px; margin-bottom: 26px; }
+
+/* Three doors: tall photo panels; the one you point at widens. */
+.doors-wrap { padding: 24px 0 88px; }
+.doors-wrap h2 { margin: 0 0 18px; color: #fff; font-size: 22px; letter-spacing: -.02em; font-weight: 600; }
+.doors { display: flex; gap: 14px; height: 440px; }
+.door { position: relative; flex: 1; min-width: 0; border-radius: 22px; overflow: hidden; color: #fff; text-decoration: none; transition: flex .5s cubic-bezier(.2, .7, .2, 1); }
+.doors:hover .door { flex: .8; }
+.doors .door:hover, .doors .door:focus-visible { flex: 1.6; }
+.door img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+.door:hover img { transform: scale(1.04); }
+.door::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(7, 11, 22, .96) 0%, rgba(7, 11, 22, .82) 42%, rgba(7, 11, 22, .15) 75%); }
+.door-t { position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 22px; }
+.door-t small { font: 500 11.5px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--night-sky); }
+.door-t b { display: block; margin-top: 8px; font-size: 24px; line-height: 1.15; letter-spacing: -.02em; }
+.door-t p { margin: 10px 0 0; font-size: 14.5px; color: #cdd6e4; max-width: 40ch; }
+.door-t em { display: inline-flex; margin-top: 14px; font-style: normal; font-weight: 500; font-size: 14.5px; padding: 8px 14px; border-radius: 10px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); }
+@media (prefers-reduced-motion: reduce) { .door, .door img { transition: none; } }
+@media (max-width: 860px) { .doors { flex-direction: column; height: auto; } .door { height: 260px; flex: none !important; } }
+
+/* Use cases: sticky photo on the left, stories scrolling on the right. */
+.story { display: grid; gap: 48px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.story-media { position: sticky; top: 86px; height: calc(100vh - 120px); max-height: 640px; border-radius: 22px; overflow: hidden; }
+.story-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
+.story-media img.on { opacity: 1; }
+.story-media .tag { position: absolute; z-index: 1; left: 16px; bottom: 16px; padding: 8px 12px; border-radius: 999px; background: rgba(9, 13, 27, .8); color: #fff; font: 500 12.5px/1 "Geist Mono", monospace; backdrop-filter: blur(6px); }
+.chapters { padding: 8vh 0 20vh; }
+.chapter { min-height: 72vh; display: flex; flex-direction: column; justify-content: center; opacity: .35; transition: opacity .4s; scroll-margin-top: 90px; }
+.chapter.on { opacity: 1; }
+.chapter h2 { margin: 6px 0 12px; font-size: 32px; letter-spacing: -.03em; }
+.chapter p { margin: 0 0 10px; color: var(--muted); font-size: 16px; }
+.chapter .rule { margin: 16px 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-muted); color: var(--accent-strong); }
+.chapter .ph { display: none; }
+@media (max-width: 900px) { .story { grid-template-columns: minmax(0, 1fr); } .story-media { display: none; } .chapter { min-height: 0; opacity: 1; padding: 24px 0; border-bottom: 1px solid var(--border); } .chapter .ph { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px; margin-bottom: 14px; } .chapters { padding: 0; } }
+
+.mini-journey { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.mini-journey div { padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.mini-journey b { display: block; margin-bottom: 4px; } .mini-journey p { margin: 0; color: var(--muted); font-size: 14px; }
+.mini-journey span { font: 600 12px/1 "Geist Mono", monospace; color: var(--accent); }
+@media (max-width: 860px) { .mini-journey { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="inner">
+    <a class="brand" href="#home"><img src="../../io-driven-mark.png" alt="">IO Driven</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="#sites" data-nav="sites">Facilities</a>
+      <a href="#integrators" data-nav="integrators">Integrators</a>
+      <a href="#developers" data-nav="developers">Developers</a>
+      <span aria-hidden="true" style="width:1px;height:20px;background:rgba(148,163,184,.25);margin:0 8px"></span>
+      <a href="#uses" data-nav="uses">Use cases</a>
+      <a href="#how" data-nav="how">How it works</a>
+      <a href="#try" data-nav="try">Try it</a>
+      <a href="#plans" data-nav="plans">Plans</a>
+    </nav>
+    <div class="nav-end">
+      <a class="btn btn-ghost hide-sm" href="#signup">Sign in</a>
+      <a class="btn btn-cta" href="#signup">Create a workspace</a>
+      <button class="btn btn-ghost menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+    </div>
+  </div>
+</header>
+<nav class="mobile-menu" id="mobile-menu" aria-label="Site">
+  <small>I am…</small><a href="#sites">Managing a facility</a><a href="#integrators">Installing automation systems</a><a href="#developers">Building software and devices</a>
+  <small>Explore</small><a href="#uses">Use cases</a><a href="#how">How it works</a><a href="#try">Try it</a><a href="#devices">Devices</a><a href="#plans">Plans</a><a href="#contact">Contact</a>
+</nav>
+
+<main id="main"></main>
+
+<section class="close-band night-close">
+  <div class="inner">
+    <h2>Tell us what you want to watch and what should happen.</h2>
+    <p>Start free, or talk to an automation specialist. We reply within one working day.</p>
+    <div class="row"><a class="btn btn-cta btn-lg" href="#signup">Create a workspace</a><a class="btn btn-ghost btn-lg" href="#contact">Talk to an automation specialist</a></div>
+  </div>
+</section>
+<footer class="foot"><div class="inner">
+  <span style="display:flex;gap:8px;align-items:center;color:var(--night-ink);font-weight:600"><img src="../../io-driven-mark.png" alt="" width="18" height="18" style="border-radius:4px">iodriven.tech</span>
+  <nav aria-label="Footer"><a href="#sites">Facilities</a><a href="#integrators">Integrators</a><a href="#developers">Developers</a><a href="#uses">Use cases</a><a href="#try">Try it</a><a href="#devices">Devices</a><a href="#contact">Contact</a><a href="#credits">Photo credits</a><a href="#">Privacy</a></nav>
+  <span>© 2026 IO Driven</span>
+</div></footer>
+
+<div class="demo-chip"><a href="index.html">All demos</a><button type="button" id="theme">Light</button></div>
+
+<script src="shared.js"></script>
+<script>
+const { hero, businesses, roles, img, html, steps } = IOD;
+
+const home = `
+<section class="page night-bg" data-page="home">
+  <div class="fhero"><div class="inner">
+    <div><p class="eyebrow">${hero.eyebrow}</p>
+      <h1>${hero.lines[0]}<span>${hero.lines[1]}</span><span>${hero.lines[2]}</span></h1>
+      <p class="lead">${hero.lead}</p>
+      <div class="row"><a class="btn btn-cta btn-lg" href="#signup">Create a workspace</a><a class="btn btn-ghost btn-lg" href="#try">Explore the live demo</a></div></div>
+    ${html.heroCard()}
+  </div></div>
+  <div class="doors-wrap"><div class="inner">
+    <h2>Start with who you are</h2>
+    <div class="doors">${Object.values(roles).map((r) => `<a class="door" href="#${r.id}">${img(r.photo, "", 'alt=""')}<span class="door-t"><small>${r.short}</small><b>${r.nav}</b><p>${r.lead}</p><em>See what you get →</em></span></a>`).join("")}</div>
+  </div></div>
+</section>
+<section class="page-tail" data-tail="home">
+  <section class="block"><div class="inner">
+    <p class="eyebrow">How it works</p><h2 class="h2">Four steps, every time a sensor speaks.</h2>
+    <div class="body mini-journey">${steps.map((s, i) => `<div><span>0${i + 1}</span><b>${s.name}</b><p>${s.body}</p></div>`).join("")}</div>
+    <div class="row" style="margin-top:24px"><a class="btn btn-primary" href="#try">Drive a rule yourself</a><a class="btn btn-secondary" href="#how">Follow one fan through all four →</a></div>
+  </div></section>
+</section>`;
+
+const uses = `
+<section class="page" data-page="uses">
+  <header class="inner page-head"><p class="eyebrow">Use cases</p><h1>Real sites, the same three steps.</h1>
+    <p class="lead">Scroll through six kinds of site. Each one is a sensor, a rule in plain words and something that responds.</p></header>
+  <div class="inner story">
+    <div class="story-media" aria-hidden="true">${businesses.map((b, i) => img(b.photo, i ? "" : "on", 'alt="" data-ph="' + b.id + '"')).join("")}<span class="tag" id="story-tag">${businesses[0].tag}</span></div>
+    <div class="chapters">${businesses.map((b) => `
+      <article class="chapter" data-ch="${b.id}">${img(b.photo, "ph")}
+        <p class="eyebrow">${b.tag}</p><h2>${b.title}</h2>
+        <p>${b.problem}</p><p><b style="color:var(--ink)">${b.solution}</b></p><p>${b.benefit}</p>
+        <p class="rule">“${b.rule}”</p>
+        <div class="row">${b.try ? `<a class="btn btn-primary" href="#try/${b.try}">Try this rule</a>` : ""}<a class="btn btn-secondary" href="#contact">Talk to us about it</a></div>
+      </article>`).join("")}</div>
+  </div>
+</section>`;
+
+document.getElementById("main").innerHTML = home + uses + IOD.pages();
+IOD.navUI(); IOD.themeChip();
+
+let io = null;
+IOD.router((name, arg, el) => {
+  document.querySelectorAll(".page-tail").forEach((t) => (t.hidden = t.dataset.tail !== name));
+  if (io) { io.disconnect(); io = null; }
+  if (name === "uses") {
+    io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const id = e.target.dataset.ch;
+      document.querySelectorAll(".chapter").forEach((c) => c.classList.toggle("on", c === e.target));
+      document.querySelectorAll("[data-ph]").forEach((p) => p.classList.toggle("on", p.dataset.ph === id));
+      document.getElementById("story-tag").textContent = businesses.find((b) => b.id === id).tag;
+    }), { rootMargin: "-45% 0px -45% 0px" });
+    document.querySelectorAll(".chapter").forEach((c) => io.observe(c));
+  }
+  return IOD.mount.shared(name, arg, el);
+});
+</script>
+</body>
+</html>

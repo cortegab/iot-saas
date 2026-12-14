@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IO Driven · Site demo D: Photo-led</title>
+<link rel="icon" href="../../io-driven-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../landing/tokens.css">
+<link rel="stylesheet" href="site.css">
+<style>
+/* D · Photo-led: today's night header, a full-bleed photo hero, then light
+   pages. Businesses are the way in; roles are a dropdown and three cards. */
+.hero { position: relative; min-height: min(760px, 92vh); display: flex; align-items: center; overflow: hidden; color: var(--night-ink); }
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); animation: kenburns 24s ease-in-out infinite alternate; }
+@keyframes kenburns { to { transform: scale(1.12) translate(-1.5%, -1%); } }
+@media (prefers-reduced-motion: reduce) { .hero-photo { animation: none; } }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 11, 22, .92) 0%, rgba(7, 11, 22, .72) 45%, rgba(7, 11, 22, .25) 100%), linear-gradient(0deg, rgba(7, 11, 22, .7), transparent 40%); }
+.hero .inner { position: relative; z-index: 1; width: 100%; display: grid; gap: 40px; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; padding-block: 72px; }
+@media (max-width: 960px) { .hero .inner { grid-template-columns: minmax(0, 1fr); } .hcard { justify-self: start; } }
+.hero .eyebrow { color: var(--night-sky); }
+.hero h1 { margin: 0; font-size: clamp(38px, 5.6vw, 64px); line-height: 1.02; letter-spacing: -.04em; font-weight: 600; color: #fff; text-wrap: balance; }
+.hero h1 span { display: block; color: #a9b6c9; }
+.hero .lead { color: #d3dbe8; font-size: 17px; max-width: 50ch; margin-bottom: 28px; }
+.stats { position: relative; z-index: 1; background: var(--night-deep); color: var(--night-ink); }
+.stats dl { margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-block: 26px; }
+.stats dt { font-size: 12.5px; color: var(--night-dim); }
+.stats dd { margin: 4px 0 0; font: 500 26px/1.1 "Geist Mono", monospace; letter-spacing: -.02em; color: #fff; }
+.stats dd + dd { font: 12.5px/1.4 "Geist", sans-serif; color: var(--night-faint); letter-spacing: 0; }
+@media (max-width: 860px) { .stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* What do you run? A strip of tall photos. */
+.strip { display: grid; gap: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.strip a { position: relative; display: block; height: 360px; border-radius: 16px; overflow: hidden; color: #fff; text-decoration: none; }
+.strip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.strip a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(7, 11, 22, .9) 0%, rgba(7, 11, 22, .2) 55%, transparent); transition: background .3s; }
+.strip a:hover img, .strip a:focus-visible img { transform: scale(1.06); }
+.strip-text { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 14px; }
+.strip-text small { font: 500 11.5px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--night-sky); }
+.strip-text b { display: block; margin-top: 6px; font-size: 17px; line-height: 1.2; }
+.strip-text span { display: block; margin-top: 8px; font-size: 13px; color: #c9d3e2; max-height: 0; opacity: 0; overflow: hidden; transition: all .3s; }
+.strip a:hover .strip-text span, .strip a:focus-visible .strip-text span { max-height: 80px; opacity: 1; }
+@media (max-width: 1100px) { .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } .strip a { height: 260px; } .strip-text span { max-height: none; opacity: 1; } }
+@media (max-width: 560px) { .strip { grid-template-columns: minmax(0, 1fr); } .strip a { height: 200px; } }
+
+/* Try teaser: a dark band with three scenario photos. */
+.teaser { display: grid; gap: 32px; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; }
+.teaser h2 { color: #fff; }
+.teaser .lead { color: var(--night-muted); }
+.teaser-cards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.teaser-cards a { display: block; border-radius: 14px; overflow: hidden; background: rgba(148, 163, 184, .08); border: 1px solid rgba(148, 163, 184, .2); color: #fff; text-decoration: none; }
+.teaser-cards img { width: 100%; height: 130px; object-fit: cover; }
+.teaser-cards span { display: flex; justify-content: space-between; padding: 12px; font-size: 14px; font-weight: 500; }
+.teaser-cards a:hover { border-color: var(--night-sky); }
+@media (max-width: 900px) { .teaser { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .teaser-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* Roles: three photo cards. */
+.roles { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.role-card { display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); color: var(--ink); text-decoration: none; box-shadow: var(--shadow-card); transition: transform .2s, box-shadow .2s; }
+.role-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -18px rgba(30, 30, 60, .35); }
+.role-card img { width: 100%; height: 200px; object-fit: cover; }
+.role-card div { padding: 18px 20px 20px; display: grid; gap: 6px; }
+.role-card small { font: 500 12px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+.role-card b { font-size: 18px; letter-spacing: -.01em; }
+.role-card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.role-card em { font-style: normal; color: var(--accent); font-weight: 500; font-size: 14.5px; margin-top: 4px; }
+@media (max-width: 900px) { .roles { grid-template-columns: minmax(0, 1fr); } }
+
+.brakes { display: grid; gap: 28px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 32px; }
+.brakes h3 { margin: 0 0 6px; font-size: 16px; padding-top: 14px; border-top: 2px solid var(--accent); }
+.brakes p { margin: 0; color: var(--muted); font-size: 14.5px; }
+@media (max-width: 760px) { .brakes { grid-template-columns: minmax(0, 1fr); } }
+
+/* Use cases page: alternating photo / text rows. */
+.uc { display: grid; gap: 40px; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; padding: 56px 0; border-bottom: 1px solid var(--border); scroll-margin-top: 80px; }
+.uc:nth-child(even) .uc-media { order: 2; }
+.uc-media { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 4 / 3; }
+.uc-media img { width: 100%; height: 100%; object-fit: cover; }
+.uc-chips { position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+.uc-chips span { padding: 6px 10px; border-radius: 999px; background: rgba(9, 13, 27, .78); color: #fff; font: 500 12px/1 "Geist Mono", monospace; backdrop-filter: blur(6px); }
+.uc h2 { margin: 6px 0 14px; font-size: 30px; letter-spacing: -.03em; }
+.uc dl { margin: 0; display: grid; gap: 10px; }
+.uc dt { font: 500 12px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.uc dd { margin: 4px 0 0; }
+.uc .rule { margin: 18px 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-muted); color: var(--accent-strong); font-size: 14.5px; }
+@media (max-width: 900px) { .uc { grid-template-columns: minmax(0, 1fr); } .uc:nth-child(even) .uc-media { order: 0; } }
+</style>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="inner">
+    <a class="brand" href="#home"><img src="../../io-driven-mark.png" alt="">IO Driven</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="#uses" data-nav="uses">Use cases</a>
+      <a href="#how" data-nav="how">How it works</a>
+      <div class="dd"><button type="button" aria-expanded="false" aria-haspopup="true">Who it's for ▾</button>
+        <div class="dd-panel" id="roles-panel"></div></div>
+      <a href="#devices" data-nav="devices">Devices</a>
+      <a href="#plans" data-nav="plans">Plans</a>
+      <a href="#try" data-nav="try" style="color:var(--night-amber)">Try it live</a>
+    </nav>
+    <div class="nav-end">
+      <a class="btn btn-ghost hide-sm" href="#signup">Sign in</a>
+      <a class="btn btn-cta" href="#signup">Create a workspace</a>
+      <button class="btn btn-ghost menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+    </div>
+  </div>
+</header>
+<nav class="mobile-menu" id="mobile-menu" aria-label="Site"></nav>
+
+<main id="main"></main>
+
+<section class="close-band night-close">
+  <div class="inner">
+    <h2>Tell us what you want to watch and what should happen.</h2>
+    <p>Start free, or talk to an automation specialist. We reply within one working day.</p>
+    <div class="row"><a class="btn btn-cta btn-lg" href="#signup">Create a workspace</a><a class="btn btn-ghost btn-lg" href="#contact">Talk to an automation specialist</a></div>
+  </div>
+</section>
+<footer class="foot"><div class="inner">
+  <span style="display:flex;gap:8px;align-items:center;color:var(--night-ink);font-weight:600"><img src="../../io-driven-mark.png" alt="" width="18" height="18" style="border-radius:4px">iodriven.tech</span>
+  <nav aria-label="Footer"><a href="#uses">Use cases</a><a href="#try">Try it</a><a href="#devices">Devices</a><a href="#plans">Plans</a><a href="#contact">Contact</a><a href="#docs">Developer docs</a><a href="#credits">Photo credits</a><a href="#">Privacy</a></nav>
+  <span>© 2026 IO Driven</span>
+</div></footer>
+
+<div class="demo-chip"><a href="index.html">All demos</a><button type="button" id="theme">Dark</button></div>
+
+<script src="shared.js"></script>
+<script>
+const { hero, businesses, roles, img, html } = IOD;
+
+document.getElementById("roles-panel").innerHTML = Object.values(roles).map((r) =>
+  `<a href="#${r.id}">${img(r.photo, "", 'alt=""')}<span>${r.nav}<small>${r.lead.split(".")[0]}.</small></span></a>`).join("");
+document.getElementById("mobile-menu").innerHTML = `
+  <a href="#uses">Use cases</a><a href="#how">How it works</a><a href="#try">Try it live</a><a href="#devices">Devices</a><a href="#plans">Plans</a><a href="#contact">Contact</a>
+  <small>Who it's for</small>${Object.values(roles).map((r) => `<a href="#${r.id}">${r.nav}</a>`).join("")}`;
+
+const home = `
+<section class="page" data-page="home">
+  <div class="hero">
+    ${img("greenhouse-wide", "hero-photo", 'fetchpriority="high"')}
+    <div class="inner">
+      <div>
+        <p class="eyebrow">${hero.eyebrow}</p>
+        <h1>${hero.lines[0]}<span>${hero.lines[1]}</span><span>${hero.lines[2]}</span></h1>
+        <p class="lead">${hero.lead}</p>
+        <div class="row"><a class="btn btn-cta btn-lg" href="#signup">Create a workspace</a><a class="btn btn-ghost btn-lg" href="#try">Explore the live demo</a></div>
+      </div>
+      ${html.heroCard()}
+    </div>
+  </div>
+  <div class="stats"><dl class="inner">${hero.stats.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}</dd><dd>${c}</dd></div>`).join("")}</dl></div>
+
+  <section class="block"><div class="inner">
+    <p class="eyebrow">Use cases</p><h2 class="h2">What do you run?</h2>
+    <p class="lead">Anything that reports a number or a yes/no, and anything that can be switched. Pick the one closest to yours.</p>
+    <div class="body strip">${businesses.map((b) => `<a href="#uses/${b.id}">${img(b.photo, "", 'alt=""')}<span class="strip-text"><small>${b.tag}</small><b>${b.title}</b><span>${b.rule}</span></span></a>`).join("")}</div>
+  </div></section>
+
+  <section class="block night-bg"><div class="inner teaser">
+    <div><p class="eyebrow" style="color:var(--night-sky)">Try it · simulation</p><h2 class="h2">Don't take our word for it. Drive a rule yourself.</h2>
+      <p class="lead">Move the temperature, change the thresholds, switch the safeguards. See what the fan would do, and why. No account, no device.</p>
+      <div class="row" style="margin-top:24px"><a class="btn btn-cta btn-lg" href="#try">Open the live demo</a></div></div>
+    <div class="teaser-cards">${Object.entries(IOD.scenarios).map(([k, s]) => `<a href="#try/${k}">${img(s.photo, "", 'alt=""')}<span>${s.title}<span aria-hidden="true">→</span></span></a>`).join("")}</div>
+  </div></section>
+
+  <section class="block"><div class="inner">
+    <p class="eyebrow">Who it's for</p><h2 class="h2">One product, three reasons to use it.</h2>
+    <div class="body roles">${Object.values(roles).map((r) => `<a class="role-card" href="#${r.id}">${img(r.photo, "", 'alt=""')}<div><small>${r.short}</small><b>${r.nav}</b><p>${r.lead}</p><em>See what you get →</em></div></a>`).join("")}</div>
+  </div></section>
+
+  <section class="block alt"><div class="inner">
+    <p class="eyebrow">Safety</p><h2 class="h2">Built for equipment that can break.</h2>
+    <p class="lead">Every rule has three safeguards, always on, so noisy sensors don't wear out your relays.</p>
+    <div class="brakes">
+      <div><h3>Hold time</h3><p>The condition must stay true for a while before anything happens. A brief spike is ignored.</p></div>
+      <div><h3>Hysteresis</h3><p>It turns on at 30 °C but only resets below 28 °C, so it doesn't flick on and off around one number.</p></div>
+      <div><h3>Minimum interval</h3><p>A floor on how often a rule can act, whatever the data does.</p></div>
+    </div>
+    <div class="row" style="margin-top:28px"><a class="btn btn-secondary" href="#how">See them work on a noisy chart →</a></div>
+  </div></section>
+</section>`;
+
+const uses = `
+<section class="page" data-page="uses">
+  <header class="inner page-head"><p class="eyebrow">Use cases</p><h1>Real sites, the same three steps.</h1>
+    <p class="lead">Every setup below is a sensor, a rule in plain words and something that responds. Where there's a matching scenario, you can try the rule yourself.</p></header>
+  <div class="inner">${businesses.map((b) => `
+    <article class="uc" id="uc-${b.id}">
+      <div class="uc-media">${img(b.photo)}<div class="uc-chips">${b.measures.slice(0, 3).map((m) => `<span>${m}</span>`).join("")}</div></div>
+      <div><p class="eyebrow">${b.tag}</p><h2>${b.title}</h2>
+        <dl><div><dt>The problem</dt><dd>${b.problem}</dd></div><div><dt>What IO Driven does</dt><dd>${b.solution}</dd></div><div><dt>What you get</dt><dd>${b.benefit}</dd></div></dl>
+        <p class="rule">“${b.rule}”</p>
+        <div class="row">${b.try ? `<a class="btn btn-primary" href="#try/${b.try}">Try this rule</a>` : ""}<a class="btn btn-secondary" href="#contact">Talk to us about it</a></div>
+      </div>
+    </article>`).join("")}</div>
+  <div style="height:72px"></div>
+</section>`;
+
+document.getElementById("main").innerHTML = home + uses + IOD.pages();
+IOD.navUI(); IOD.themeChip();
+IOD.router((name, arg, el) => {
+  if (name === "uses" && arg) requestAnimationFrame(() => document.getElementById("uc-" + arg)?.scrollIntoView({ behavior: "smooth" }));
+  return IOD.mount.shared(name, arg, el);
+});
+</script>
+</body>
+</html>
