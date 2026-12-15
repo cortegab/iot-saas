@@ -750,66 +750,106 @@ path (CLAUDE.md §9.1).
 
 ## 10. Public pages
 
-Reference: landing demo 1 (`docs/design/redesign/landing/demo-1-story.html` and
-`demo-1-signin.html`). The wording sits halfway between a non-technical reader and a technical
-one: a plain sentence first, the technical detail one step away (a "Technical note", the FAQ).
+Reference: **public-site demo G** (`docs/design/redesign/site/demo-g-fusion.html`; overview in
+`docs/design/redesign/site/index.html`), with the sign-in pages still from landing demo 1
+(`docs/design/redesign/landing/demo-1-signin.html`). Not to be confused with the app demos G and H
+above. The wording sits halfway between a non-technical reader and a technical one: a plain
+sentence first, the technical detail one step away ("Technical details", the FAQ).
 
-- **Night surfaces:** the landing nav, hero, closing band and footer, and the sign-in brand panel,
-  are dark in both themes (the static `night` tokens in `globals.css`). Colours on them come from
-  those tokens only; the rule card's status, chart and breach tones are `night-accent`,
-  `night-ok`, `night-unknown`, `night-chart` and `night-breach`.
-- **The rule card** (`RuleLoopCard`) is the public pages' signature: one example rule's life,
-  replayed (Greenhouse · bay 1: the temperature climbs past 30 °C, the rule holds for the hold
-  time, fires, the fan switches on and confirms, and switches off again below 28 °C). It shows the
-  rule as a sentence, the reading with a sparkline and the on line, the fan's state and switch,
-  the hold-time bar, and on the landing a log of the last four events. Status words come from §3
-  (Armed · Fired); the rest is one labelled image to assistive tech. Under reduced motion it is a
-  still frame with the fan on. Motion here uses **Framer Motion**, the only place in the web app
-  that does.
+- **A small site, not one long page.** Routes (all in the `(marketing)` group, English paths, the
+  language from the `iod.lang` cookie as before; none may reuse an app path such as `/devices`,
+  `/start` or `/home`):
+
+  | Page | Route |
+  |---|---|
+  | Home | `/` |
+  | Industries overview, and one page per industry | `/industries`, `/industries/{greenhouses, tanks, cold-rooms, machines}` |
+  | Try it (the rule simulation) | `/try`, `?scenario=greenhouse \| tank \| coldroom \| line` |
+  | How it works | `/how-it-works` |
+  | Devices and integrations | `/hardware` (labelled **Devices**) |
+  | Deployment | `/deployment` |
+  | Who it's for | `/for/site-teams`, `/for/integrators`, `/for/developers` |
+  | Photo credits · Privacy | `/photo-credits` · `/privacy` |
+
+  Old one-page anchors (`/#how`, `/#uses`, `/#deployment`, `/#faq`, …) land on the matching page.
+- **Night surfaces:** the header, the home hero, industry banners, the Try teaser, the closing band
+  and the footer are dark in both themes (the static `night` tokens in `globals.css`); everything
+  else uses the normal light/dark tokens. Colours on night surfaces come from those tokens only.
+- **Header** (every public page): the mark; **Industries ▾** (a photo menu of the four industries
+  and *All industries*), **How it works**, **Who it's for ▾** (the three role pages with a photo
+  each), **Devices**, **Deployment**, **Try it live** (amber link); then EN · ES, **Sign in**
+  (**Open console** when signed in) and **Create a workspace** (hidden when signed in). Below
+  `xl` the links move into a **Menu** panel. Menus close on Escape, an outside click and
+  navigation, and mark the current page (`aria-current`; Industries stays current on an
+  industry page).
+- **Photos:** real, free-to-use photographs of the industries and roles (public domain, CC0,
+  CC BY, CC BY-SA), at most 1600 px, under a dark gradient wherever text sits on them, through
+  `next/image`. Every photo is credited on `/photo-credits` (CC BY / BY-SA credits are a licence
+  condition). No posed stock-photo look: real sites and real work.
+- **The rule card** (`RuleLoopCard`) stays the hero's signature (one example rule's life, replayed;
+  still frame under reduced motion), on the home hero over the greenhouse photo, and on the
+  account pages as before. Motion on public pages uses **Framer Motion** or CSS, the only place in
+  the web app that does; the hero photo's slow zoom stops under reduced motion.
+- **The rule simulation** (`RuleSandbox`, on `/try` with a tab per situation and embedded with a
+  fixed situation on each industry page) runs in the browser and is labelled **Simulation**
+  ("Nothing here is connected to a real device"). Four situations: greenhouse fan, tank and pump,
+  cold room alarm, machine line stop. The visitor lets the reading run or sets it, sets the rule
+  (turns on at, resets at, hold time, minimum interval), switches Automatic / Manual, and can make
+  the sensor go quiet. It shows the reading, the rule state (Armed · Holding · Waiting · Fired ·
+  Unknown, §3 words), the output, a chart with the on and reset lines, **why** in one plain
+  paragraph, and a history. It follows the real engine's semantics: a brief spike is ignored,
+  hysteresis re-arms, the minimum interval waits, missing data is unknown and never switches or
+  clears, manual mode only alerts, and the machine line never restarts by itself (a person uses
+  **Restart the line** after it re-arms).
+- **Home** (in this order): the night photo hero (eyebrow, the three lines, one sentence,
+  **Create a workspace** and **Explore the live demo** → `/try`, the rule card); four figures on a
+  night band; **What do you run?** (four tall photo cards with the example rule always visible and
+  "See it and try it →"); **How it works** (the four-step journey, short, linking to the page); a
+  night **Try it** teaser with a card per situation; **Who it's for** (three photo cards); the
+  three safeguards; the close.
+- **Industry page:** a night photo banner with breadcrumbs (Industries / name) and the name; *The
+  problem · What IO Driven does · What you get*; **A typical rule, running** (the rule in quotes
+  and the embedded simulation); **What you need** (sensors, outputs, existing equipment, each with
+  a status word) beside three **questions** people ask; the other industries. Only industries with
+  a simulation get a page.
+- **Status words** for devices and integrations (`/hardware`, What you need) follow
+  `docs/SCOPE.md`: **Works today** (`status-online`), **Your firmware** (accent: the platform
+  supports it, you write the device side), **Planned** (`status-unknown`). Nothing planned is
+  described as available.
+- **How it works:** the four steps (Sense · Decide · Act · Confirm and record) as one connected,
+  auto-advancing sequence following one greenhouse fan, each with **Technical details** (folded);
+  then the safeguards as switches over one noisy reading with a live switch count (all off: 24
+  switches; all on: 2), "missing data is unknown, never all clear", and "the safeguards don't
+  replace certified safety systems"; then the FAQ.
+- **Deployment:** a comparison table (Shared cloud · Dedicated cloud · On-premise: who runs the
+  servers, updates, backups, where data lives, good for) with **Talk to us**. No prices and no plan
+  tiers until billing is real.
+- **Who it's for:** one page per role with a photo hero and key points, then *A day with IO
+  Driven* (site teams), *How a project goes* plus the integrator cards (integrators), or the
+  contract, payloads, API and firmware (developers).
+- **Calls to action:** **Create a workspace** (`/register`; hidden when signed in), **Explore the
+  live demo** (`/try`), **Talk to us** (the contact dialog; there is no in-page form), **Try this
+  rule** (industry → `/try?scenario=`).
+- **Close and footer** on every page: "Tell us what you want to watch and what should happen."
+  with Create a workspace and Talk to us; the footer links Industries, Try it, Devices,
+  Deployment, Photo credits, Privacy and the language switch.
 - **Login and the other account pages** (sign in, create account, forgot and reset password, the
-  invitation page, "no workspace"): a split screen. On the left, the night brand panel: the mark,
-  the landing's three lines ("Your sensors report. / Your rules decide. / Your equipment
-  responds."), one sentence, the rule card (without the log) and the design figures (< 2 s,
-  < 500 ms, 500–1,000 devices; no live-looking statistics). On the right, the card. Below `lg` the
-  panel becomes a band above the card with the lines and sentence only; the rule card also steps
-  aside when the window is shorter than 720 px. The sign-in card has "Forgot password?" on the
-  password label row, **Keep me signed in on this device** (unchecked, the session ends with the
-  browser), clear error and loading states, and the workspace list when the account has more
-  than one.
-- **Landing** (`(marketing)`, same tokens and fonts as the app), in this order:
-  - **Hero** (night): the three lines, one sentence, **Create a workspace** (primary, `/register`),
-    **Talk to us** and **See how it works**, the rule card with its log beside them, and four
-    figures on a hairline row.
-  - **How it works:** four numbered steps (Sense · Decide · Act · Confirm and record), each with a
-    folded **Technical note** (MQTT/TLS and credentials · in-memory rules before any write · QoS 1,
-    expiry and retained state · batched history, rollups and retention).
-  - **Safety:** hold time, hysteresis and minimum interval as three cards, then a chart of one
-    noisy reading against the on and re-arm lines with the single "fan on" span, and "missing data
-    is unknown, never all clear".
-  - **Use cases:** greenhouses, tanks and pumps, cold rooms, machines and lines; each with what it
-    measures and one example rule in quotes.
-  - **Who it's for:** site teams, integrators and installers (highlighted, linking to the next
-    section), developers.
-  - **For integrators:** six cards: a workspace per client, Simple view (§15a), scene buttons,
-    remote support, existing equipment through an edge connector, where their data lives.
-  - **Getting started:** four numbered steps, from sign-up to a live reading in about ten minutes.
-  - **Deployment:** Cloud · Dedicated cloud · On-premise as three cards (no comparison table, no
-    plan tiers).
-  - **FAQ:** six questions, including retention, offline devices and tenant isolation.
-  - A night **close** ("Tell us what you want to watch and what should happen.") and footer.
-  - **Talk to us** (header, hero, close) opens the contact form dialog; there is no in-page form.
-    Signed-in visitors see **Open console** instead of **Sign in**, and no **Create a workspace**.
-  - **Create a workspace** (hero and close) is the self-serve sign-up; Talk to us stays for
-    integrators and dedicated or on-premise deployments.
-  - **Language:** an **EN · ES** switch in the landing header (and in the footer of every account
-    page) shows the page in that language at once and remembers it (the `iod.lang` cookie, and the
-    account's saved language when signed in).
-  - Cards fade up as they scroll into view (staggered per row); cards already on screen and
-    reduced motion are left as they are, and the page reads complete without JavaScript.
-- **Privacy** (`/privacy`): a plain document page on the canvas, a night header bar with the mark
-  linking home, one column of about 70 characters, section headings, last-updated date. Linked
-  from the landing footer and the sign-in footer, and used as the app's privacy policy on the
-  Play Store listing.
+  invitation page, "no workspace"): unchanged from landing demo 1. A split screen: the night brand
+  panel on the left (the mark, the three lines, one sentence, the rule card without the log, the
+  design figures), the card on the right; below `lg` the panel becomes a band with the lines and
+  sentence only, and the rule card steps aside when the window is shorter than 720 px. The
+  sign-in card has "Forgot password?" on the password label row, **Keep me signed in on this
+  device** (unchecked), clear error and loading states, and the workspace list when the account
+  has more than one.
+- **Language:** every public page in English and Spanish; the **EN · ES** switch shows the page in
+  that language at once and remembers it (`iod.lang`, and the account's saved language when
+  signed in).
+- **Search:** each page has its own title and description in both languages, a canonical URL, and
+  is listed in `sitemap.xml`. Pages read complete without JavaScript (the simulation shows its
+  first frame); cards may fade up on scroll, never under reduced motion.
+- **Privacy** (`/privacy`): a plain document page in the site frame, one column of about 70
+  characters, section headings, last-updated date. Linked from the footer and the sign-in footer,
+  and used as the app's privacy policy on the Play Store listing.
 
 ### 10.1 Get started (first run)
 
@@ -1150,8 +1190,12 @@ not a permission (the API still enforces roles).
   - Use the **Demo controls** button (top right) to switch role and theme and to open any route.
   - Hash routes deep-link to pages and editors.
 
-- `docs/design/redesign/landing/`: the public pages' reference. Demo 1 (`demo-1-story.html`,
-  `demo-1-signin.html`) is what §10 builds; demos 2 and 3 are alternatives kept for later.
+- `docs/design/redesign/site/`: the public site's reference. **Demo G** (`demo-g-fusion.html`)
+  is what §10 builds; D, E and F are the alternatives it was chosen from, and H adds ideas for
+  later ("Run it in the app", real screenshots, a view-only workspace), with notes on the product
+  work they need. Hash routes deep-link to pages (`#industry/tanks`, `#try/line`).
+- `docs/design/redesign/landing/`: demo 1's sign-in page (`demo-1-signin.html`) is still the
+  account pages' reference; the one-page landings are superseded by the site demos.
 
 **Changelog**
 
@@ -1292,3 +1336,4 @@ not a permission (the API still enforces roles).
 | 2026-11-26 | §9, §11a Spanish follow-up (L11): the rule editor in Spanish: steps and questions, When / If / Then / Behaviour forms, operators, validation messages and safety checks, the preview (replay, dry run, other rules), the rule sentence everywhere ("Cuando Temperatura de bay1 > 30 °C durante 10 s, encender Fan; cuando deje de cumplirse, volver a apagar Fan."), the peek, firing history, failed deliveries and versions. On/off actions say the verb (*encender / apagar / volver a apagar*). The Ladder view (expert) stays English. |
 | 2026-11-27 | §10 public pages follow landing demo 1 ("The story"): plainer wording with technical notes one click away; new sections Use cases, Who it's for and **For integrators**; the product tour, onboarding journey figure, network canvas, security cards, deployment comparison and in-page contact form are gone (Talk to us opens the dialog). The **rule card** replaces the network on the landing hero and on every account page's brand panel. Framer Motion is added for these public pages only; night tokens gain the rule card's accent, chart, breach and unknown tones. |
 | 2026-11-28 | §10 QA remediation R6: the landing gets a self-serve **Create a workspace** (hero and close; hidden when signed in), as QA found no way to sign up from it, and an **EN · ES** language switch in the landing header and the account pages' footer. |
+| 2026-12-14 | §10 rewritten for the multi-page public site from **public-site demo G** (`redesign/site/demo-g-fusion.html`): home with a photo hero, one page per industry (four, each with the rule simulation running), `/try` with four situations, `/how-it-works` (connected steps, safeguard switches, FAQ), `/hardware` and *What you need* with SCOPE.md status words (planned integrations say **Planned**), `/deployment` as a comparison table with **no prices**, a page per role, real credited photos, a shared night header with Industries and Who it's for menus. Replaces landing demo 1's single page; the account pages are unchanged. |
