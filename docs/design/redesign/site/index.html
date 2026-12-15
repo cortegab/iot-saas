@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IO Driven · Multi-page site demos</title>
+<link rel="icon" href="../../io-driven-mark.png">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../landing/tokens.css">
+<link rel="stylesheet" href="site.css">
+<style>
+main { max-width: 980px; margin: 0 auto; padding: 48px 24px 80px; }
+h1 { font-size: 34px; letter-spacing: -.03em; margin: 0 0 10px; }
+.lead { color: var(--muted); max-width: 72ch; }
+.demos { display: grid; gap: 16px; margin-top: 28px; }
+.demo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+.demo img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; }
+.demo h2 { margin: 0 0 6px; font-size: 19px; }
+.demo p { margin: 0 0 12px; color: var(--muted); }
+.demo .row a { font-size: 13.5px; }
+@media (max-width: 680px) { .demo { grid-template-columns: minmax(0, 1fr); } }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; }
+ul.notes { color: var(--muted); font-size: 14.5px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">iodriven.tech, more than one page</p>
+  <h1>Multi-page site demos</h1>
+  <p class="lead">Three ways to turn the landing page into a small site, following the redesign brief (IO_Driven_Redesign_Recommendations.md). Each point of the brief is designed <b>once</b> and is the same in all three: the live rule card, the <b>Try it</b> simulation, the connected Sense → Decide → Act → Confirm journey, the safety chart with switchable safeguards, integrations grouped by familiarity, the deployment comparison, one page per role and the contact form. The demos differ only in <b>structure, navigation, home page and how photos are used</b>.</p>
+
+  <div class="demos">
+    <div class="demo"><img src="img/app-greenhouse-device.jpg" alt="">
+      <div><h2>H · G plus the real app</h2><p>Everything in G, plus the real product: under each industry's simulation, <b>Run this in your own workspace</b> (a page showing what sign-up would start with: the starter kit as a simulated device and the same rule); <b>In the real app</b>, real screenshots from a workspace running simulated devices; and a <b>view-only live workspace</b> page. Yellow “design notes” list the product work each step needs.</p>
+        <div class="row"><a class="btn btn-primary" href="demo-h-real.html">Open H</a><a class="btn btn-secondary" href="demo-h-real.html#industry/greenhouses">An industry page</a><a class="btn btn-secondary" href="demo-h-real.html#start/tanks">Run it in the app</a><a class="btn btn-secondary" href="demo-h-real.html#showcase">Live workspace</a></div></div></div>
+    <div class="demo"><img src="img/greenhouse.jpg" alt="">
+      <div><h2>G · Photo-led with industry pages (D + E)</h2><p>D as the base: night header, full-bleed photo hero, the “What do you run?” strip (rule always visible), a four-step How it works band, Try teaser, role cards and safeguards. Plus E's idea: an <b>Industries</b> menu with photos, an Industries overview and <b>one page per industry</b>, launching with the four that have a simulation (greenhouses, tanks and pumps, cold rooms, machines and lines). Each industry page has problem / what IO Driven does / what you get, <b>the rule running live</b> on the page, a “What you need” parts list with statuses, and three questions people ask.</p>
+        <div class="row"><a class="btn btn-primary" href="demo-g-fusion.html">Open G</a><a class="btn btn-secondary" href="demo-g-fusion.html#industries">Industries</a><a class="btn btn-secondary" href="demo-g-fusion.html#industry/tanks">An industry page</a><a class="btn btn-secondary" href="demo-g-fusion.html#try/tank">Try it</a></div></div></div>
+    <div class="demo"><img src="img/greenhouse-wide.jpg" alt="">
+      <div><h2>D · Photo-led</h2><p>Today's night header with a full-bleed photo hero. “What do you run?” is a strip of six tall photos; use cases alternate photo and text. Roles sit in a “Who it's for” dropdown and three photo cards on Home.</p>
+        <div class="row"><a class="btn btn-primary" href="demo-d-photo.html">Open D</a><a class="btn btn-secondary" href="demo-d-photo.html#uses">Use cases</a><a class="btn btn-secondary" href="demo-d-photo.html#try">Try it</a><a class="btn btn-secondary" href="demo-d-photo.html#how">How it works</a></div></div></div>
+    <div class="demo"><img src="img/pumps.jpg" alt="">
+      <div><h2>E · Industry hub</h2><p>Light and catalog-like. An <b>Industries</b> mega menu with photos, a photo mosaic on Home and <b>one page per industry</b> (problem, what it measures and controls, a typical rule). Roles are a switcher on Home that previews each role page.</p>
+        <div class="row"><a class="btn btn-primary" href="demo-e-hub.html">Open E</a><a class="btn btn-secondary" href="demo-e-hub.html#industry/tanks">An industry page</a><a class="btn btn-secondary" href="demo-e-hub.html#try/tank">Try it</a></div></div></div>
+    <div class="demo"><img src="img/installer.jpg" alt="">
+      <div><h2>F · Role-first</h2><p>Dark throughout. The three roles <b>are</b> the main navigation and the first choice on Home: three tall photo “doors”, the one you point at widens. Use cases scroll past a sticky photo that changes with each story.</p>
+        <div class="row"><a class="btn btn-primary" href="demo-f-roles.html">Open F</a><a class="btn btn-secondary" href="demo-f-roles.html#integrators">Integrators page</a><a class="btn btn-secondary" href="demo-f-roles.html#uses">Use cases</a></div></div></div>
+  </div>
+
+  <h2 style="margin-top:40px;font-size:19px">Brief point → where it is</h2>
+  <table>
+    <tr><th>Brief</th><th>Design (same in D, E, F, G)</th></tr>
+    <tr><td>6.1 Hero shows the product working</td><td>Live card replays one rule: temperature rises, holds, fan on, cools, fan off at 28 °C, history grows. Still frame under reduced motion.</td></tr>
+    <tr><td>6.2 Interactive demo</td><td><b>Try it</b> page: four scenarios (greenhouse fan, tank and pump, cold room alarm, machine line stop); let the reading run or set it yourself; thresholds, hold time and minimum interval; automatic or manual; “sensor goes quiet” (unknown); a plain-language “why”; history. Labelled as a simulation. Deep links: <code>#try/tank</code>.</td></tr>
+    <tr><td>6.3 Real-world applications</td><td>Six businesses with real photos, each with problem / what IO Driven does / what you get and a rule in plain words; “Try this rule” where a scenario exists.</td></tr>
+    <tr><td>6.4 Three audience paths</td><td>One page per role: photo hero, key points, then “A day with IO Driven” (site teams), “How a project goes” (integrators), or contract, payloads, API and firmware (developers).</td></tr>
+    <tr><td>6.5 Four steps, visually</td><td>Connected journey with one greenhouse example, auto-advancing; each step has technical details.</td></tr>
+    <tr><td>6.6 Safety</td><td>The same noisy line with three safeguard switches and a live switch count (24 switches with none, 2 with all three). The “unknown” note and a “doesn't replace certified safety systems” line.</td></tr>
+    <tr><td>6.7 Integrations</td><td>Ready-made devices · your own devices · existing industrial equipment · software, each with a plain sentence and status words (Works today / Your firmware / Planned).</td></tr>
+    <tr><td>6.8 Deployment</td><td>Comparison table: who runs servers, updates, backups, where data lives, good for. Draft plans below, marked as draft.</td></tr>
+    <tr><td>6.9 Calls to action</td><td>Create a workspace · Explore the live demo · Talk to an automation specialist · View developer documentation. The contact form says what to include and when we reply.</td></tr>
+  </table>
+
+  <h2 style="margin-top:36px;font-size:19px">Notes</h2>
+  <ul class="notes">
+    <li>Photos are free to use (public domain, CC0, CC BY, CC BY-SA), stored in <code>img/</code> at 1600 px or less, and credited on each demo's <a href="demo-d-photo.html#credits">Photo credits</a> page. CC BY / BY-SA photos (cold room, water treatment) need that credit kept if they ship.</li>
+    <li>Claims are left as they are on the live site for now; the device statuses here follow SCOPE.md as the old demos did.</li>
+    <li>English only; the real site keeps its language switch. The sign-up and docs buttons lead to a “demo stop” page.</li>
+  </ul>
+  <p><a href="../landing/index.html">← The single-page landing demos</a></p>
+</main>
+</body>
+</html>

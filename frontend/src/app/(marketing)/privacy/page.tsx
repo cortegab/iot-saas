@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BrandMark } from "@/components/brand/BrandMark";
 import { serverLocale } from "@/lib/i18n-server";
 
 export const metadata = {
   title: "Privacy · IO Driven",
   description: "What IO Driven and its mobile app collect, why, where it's kept and how to have it deleted.",
+  alternates: { canonical: "/privacy" },
 };
 
 const UPDATED = "7 November 2026";
@@ -27,16 +27,8 @@ export default async function PrivacyPage() {
   // (DESIGN.md §11a); Spanish readers are told so.
   const spanish = (await serverLocale()) === "es";
   return (
-    <div className="min-h-screen bg-canvas">
-      <header className="night-bg border-b border-[rgba(148,163,184,0.14)]">
-        <div className="mx-auto flex h-[62px] w-full max-w-[760px] items-center px-4 md:px-6">
-          <Link href="/" className="flex items-center gap-2.5 text-[18px] font-bold tracking-[-0.01em] text-white">
-            <BrandMark />
-            IO Driven
-          </Link>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-4 py-10 text-sm leading-relaxed text-ink md:px-6">
+    <div className="bg-canvas">
+      <article className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-4 py-10 text-sm leading-relaxed text-ink md:px-6">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-title font-semibold tracking-[-0.02em]">Privacy</h1>
           <p className="text-meta text-ink-muted">Last updated {UPDATED}</p>
@@ -117,7 +109,7 @@ export default async function PrivacyPage() {
           <p className="max-w-[70ch]">
             You can change your name and password on the web, leave a workspace, and turn notifications off at any time. To have your
             account or a workspace&apos;s data deleted, or to get a copy of it, use <b>Talk to us</b> on{" "}
-            <Link href="/#deployment" className="text-accent underline underline-offset-2">
+            <Link href="/deployment" className="text-accent underline underline-offset-2">
               iodriven.tech
             </Link>
             ; we answer within 30 days.
@@ -133,7 +125,7 @@ export default async function PrivacyPage() {
             When this policy changes, we update this page and its date. A change to what we collect is announced in the app before it applies.
           </p>
         </Section>
-      </main>
+      </article>
     </div>
   );
 }

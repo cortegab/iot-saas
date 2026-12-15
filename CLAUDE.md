@@ -409,6 +409,8 @@ this codegen step is what replaces the type safety a single-language stack would
 **Frontend design** — `docs/design/DESIGN.md` is binding for the frontend's look, layout,
 components, interaction and wording; demo H (`docs/design/redesign/demo-h-guided.html`), then demo
 G (`docs/design/redesign/demo-g-full-site.html`), is the visual reference where it is silent.
+For the public site the visual reference is public-site demo G
+(`docs/design/redesign/site/demo-g-fusion.html`, DESIGN.md §10), not the app demos.
 Precedence: §9 constraints > DESIGN.md > demo H > demo G > everything
 else (code comments such as the old "Control Room" notes, `docs/history/PLAN.md` UI bullets, older
 notes). Design skills/plugins (`frontend-design`, `ui-ux-pro-max`) may help with technique, but

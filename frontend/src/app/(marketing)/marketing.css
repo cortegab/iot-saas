@@ -33,3 +33,17 @@
   }
 }
 
+
+/* The home hero's photo: a slow zoom, still under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .mkt-kenburns {
+    transform: scale(1.04);
+    animation: mkt-kenburns 24s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes mkt-kenburns {
+  to {
+    transform: scale(1.12) translate(-1.5%, -1%);
+  }
+}

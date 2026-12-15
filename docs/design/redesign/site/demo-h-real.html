@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IO Driven · Site demo H: G plus the real app</title>
+<link rel="icon" href="../../io-driven-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../landing/tokens.css">
+<link rel="stylesheet" href="site.css">
+<style>
+/* H · G, plus the real product: "Run this in your own workspace" after each
+   simulation (#start/<id>), real app screenshots per industry, and a
+   view-only showcase workspace (#showcase).
+   G · D's photo-led site (night header, full-bleed photo hero, light pages)
+   with E's one page per industry: an Industries menu with photos in the night
+   header, an Industries overview, and #industry/<id> pages. */
+.hero { position: relative; min-height: min(760px, 92vh); display: flex; align-items: center; overflow: hidden; color: var(--night-ink); }
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); animation: kenburns 24s ease-in-out infinite alternate; }
+@keyframes kenburns { to { transform: scale(1.12) translate(-1.5%, -1%); } }
+@media (prefers-reduced-motion: reduce) { .hero-photo { animation: none; } }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 11, 22, .92) 0%, rgba(7, 11, 22, .72) 45%, rgba(7, 11, 22, .25) 100%), linear-gradient(0deg, rgba(7, 11, 22, .7), transparent 40%); }
+.hero .inner { position: relative; z-index: 1; width: 100%; display: grid; gap: 40px; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; padding-block: 72px; }
+@media (max-width: 960px) { .hero .inner { grid-template-columns: minmax(0, 1fr); } .hcard { justify-self: start; } }
+.hero .eyebrow { color: var(--night-sky); }
+.hero h1 { margin: 0; font-size: clamp(38px, 5.6vw, 64px); line-height: 1.02; letter-spacing: -.04em; font-weight: 600; color: #fff; text-wrap: balance; }
+.hero h1 span { display: block; color: #a9b6c9; }
+.hero .lead { color: #d3dbe8; font-size: 17px; max-width: 50ch; margin-bottom: 28px; }
+.stats { position: relative; z-index: 1; background: var(--night-deep); color: var(--night-ink); }
+.stats dl { margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-block: 26px; }
+.stats dt { font-size: 12.5px; color: var(--night-dim); }
+.stats dd { margin: 4px 0 0; font: 500 26px/1.1 "Geist Mono", monospace; letter-spacing: -.02em; color: #fff; }
+.stats dd + dd { font: 12.5px/1.4 "Geist", sans-serif; color: var(--night-faint); letter-spacing: 0; }
+@media (max-width: 860px) { .stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* What do you run? A strip of tall photos. */
+.strip { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.strip a { position: relative; display: block; height: 420px; border-radius: 16px; overflow: hidden; color: #fff; text-decoration: none; }
+.strip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.strip a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(7, 11, 22, .9) 0%, rgba(7, 11, 22, .2) 55%, transparent); transition: background .3s; }
+.strip a:hover img, .strip a:focus-visible img { transform: scale(1.06); }
+.strip-text { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 20px; }
+.strip-text small { font: 500 11.5px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--night-sky); }
+.strip-text b { display: block; margin-top: 6px; font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
+.strip-text span { display: block; margin-top: 10px; font-size: 14.5px; line-height: 1.5; color: #d3dbe8; }
+.strip-text em { display: inline-block; margin-top: 12px; font-style: normal; font-weight: 500; font-size: 14px; color: var(--night-sky); }
+@media (max-width: 1100px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip a { height: 340px; } }
+@media (max-width: 760px) { .strip { grid-template-columns: minmax(0, 1fr); } .strip a { height: 300px; } }
+
+
+/* Try teaser: a dark band with three scenario photos. */
+.teaser { display: grid; gap: 32px; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; }
+.teaser h2 { color: #fff; }
+.teaser .lead { color: var(--night-muted); }
+.teaser-cards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.teaser-cards a { display: block; border-radius: 14px; overflow: hidden; background: rgba(148, 163, 184, .08); border: 1px solid rgba(148, 163, 184, .2); color: #fff; text-decoration: none; }
+.teaser-cards img { width: 100%; height: 130px; object-fit: cover; }
+.teaser-cards span { display: flex; justify-content: space-between; padding: 12px; font-size: 14px; font-weight: 500; }
+.teaser-cards a:hover { border-color: var(--night-sky); }
+@media (max-width: 900px) { .teaser { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .teaser-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* Roles: three photo cards. */
+.roles { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.role-card { display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); color: var(--ink); text-decoration: none; box-shadow: var(--shadow-card); transition: transform .2s, box-shadow .2s; }
+.role-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -18px rgba(30, 30, 60, .35); }
+.role-card img { width: 100%; height: 200px; object-fit: cover; }
+.role-card div { padding: 18px 20px 20px; display: grid; gap: 6px; }
+.role-card small { font: 500 12px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+.role-card b { font-size: 18px; letter-spacing: -.01em; }
+.role-card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.role-card em { font-style: normal; color: var(--accent); font-weight: 500; font-size: 14.5px; margin-top: 4px; }
+@media (max-width: 900px) { .roles { grid-template-columns: minmax(0, 1fr); } }
+
+.brakes { display: grid; gap: 28px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 32px; }
+.brakes h3 { margin: 0 0 6px; font-size: 16px; padding-top: 14px; border-top: 2px solid var(--accent); }
+.brakes p { margin: 0; color: var(--muted); font-size: 14.5px; }
+@media (max-width: 760px) { .brakes { grid-template-columns: minmax(0, 1fr); } }
+
+.nav-links > .dd > button[aria-current="page"] { color: #fff; background: rgba(148, 163, 184, .12); }
+/* Industries menu: D's night dropdown, widened into a 3 × 2 photo grid. */
+.dd-panel.ind-menu { width: min(760px, 92vw); left: -40px; padding: 12px; }
+.dd.open .dd-panel.ind-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ind-menu a { display: block; padding: 0; overflow: hidden; border: 1px solid rgba(148, 163, 184, .16); }
+.ind-menu a:hover, .ind-menu a:focus-visible { border-color: var(--night-sky); background: rgba(148, 163, 184, .08); }
+.ind-menu img { width: 100%; height: 110px; border-radius: 0; }
+.ind-menu span { display: block; padding: 8px 10px 10px; font-weight: 500; }
+.ind-menu small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ind-menu .all { grid-column: 1 / -1; padding: 10px; text-align: center; color: var(--night-sky); font-weight: 500; }
+
+/* Industries overview: photo cards, two by two. */
+.ind-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ind-card { display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); color: var(--ink); text-decoration: none; box-shadow: var(--shadow-card); transition: transform .2s, box-shadow .2s; }
+.ind-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -18px rgba(30, 30, 60, .35); }
+.ind-card img { width: 100%; height: 260px; object-fit: cover; }
+.ind-card div { padding: 16px 18px 18px; display: grid; gap: 6px; }
+.ind-card small { font: 500 12px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+.ind-card b { font-size: 18px; letter-spacing: -.01em; }
+.ind-card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.ind-card em { font-style: normal; color: var(--accent); font-weight: 500; font-size: 14.5px; margin-top: 4px; }
+@media (max-width: 860px) { .ind-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Industry page: a night photo banner like the Home hero, then E's blocks. */
+.ind-banner { position: relative; min-height: 440px; overflow: hidden; color: #fff; display: flex; align-items: flex-end; }
+.ind-banner > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: kenburns 24s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .ind-banner > img { animation: none; } }
+.ind-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 11, 22, .88) 0%, rgba(7, 11, 22, .55) 50%, rgba(7, 11, 22, .15) 100%), linear-gradient(0deg, rgba(7, 11, 22, .75), transparent 55%); }
+.ind-banner .inner { position: relative; z-index: 1; width: 100%; padding-block: 72px 40px; }
+.ind-banner .eyebrow { color: var(--night-sky); }
+.ind-banner h1 { margin: 0; font-size: clamp(36px, 5.2vw, 60px); letter-spacing: -.04em; line-height: 1.02; font-weight: 600; }
+.ind-banner .lead { color: #d3dbe8; max-width: 56ch; margin: 14px 0 0; }
+.crumbs { font-size: 13px; color: #c9d3e2; margin: 0 0 18px; } .crumbs a { color: #fff; }
+.psb { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.psb div { padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+.psb small { font: 500 12px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+.psb p { margin: 10px 0 0; }
+@media (max-width: 860px) { .psb { grid-template-columns: minmax(0, 1fr); } }
+.ind-sec { margin-top: 56px; }
+.ind-sec > .lead { margin-bottom: 20px; }
+.ind-rule { margin: 8px 0 20px; padding: 14px 16px; border-radius: 12px; background: var(--accent-muted); color: var(--accent-strong); font-size: 16px; max-width: 70ch; }
+.ind-sbx .sbx-tabs { display: none; }
+.ind-two { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 900px) { .ind-two { grid-template-columns: minmax(0, 1fr); } }
+.needs { display: grid; gap: 16px; }
+.needs h3 { margin: 0 0 8px; font: 500 12px/1 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.needs ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.needs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.needs li small { grid-column: 1; color: var(--muted); font-size: 13.5px; }
+.needs li .status { grid-row: 1; grid-column: 2; align-self: start; }
+.needs-foot { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.others { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 700px) { .others { grid-template-columns: minmax(0, 1fr); } }
+.others a { color: var(--ink); text-decoration: none; font-weight: 500; }
+.others a:hover { color: var(--accent); }
+.others img { width: 100%; height: 150px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; display: block; }
+
+/* H: run it yourself, the real app, the showcase. */
+.run-band { margin-top: 20px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 20px 22px; border-radius: 18px; background: var(--night-deep); color: var(--night-ink); }
+.run-band h3 { margin: 0 0 4px; font-size: 18px; color: #fff; }
+.run-band p { margin: 0; color: var(--night-muted); font-size: 14.5px; }
+.run-band .chip { display: inline-block; margin-right: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(148, 163, 184, .14); color: #e6edf7; font: 500 12px/1.4 "Geist Mono", monospace; }
+@media (max-width: 760px) { .run-band { grid-template-columns: minmax(0, 1fr); } }
+.shots { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.shot { margin: 0; border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
+.shot a { display: block; background: var(--raised); }
+.shot img { display: block; width: 100%; height: 210px; object-fit: cover; object-position: top left; transition: transform .4s; }
+.shot a:hover img { transform: scale(1.03); }
+.shot figcaption { padding: 12px 14px 14px; font-size: 14px; color: var(--muted); }
+.shot figcaption b { display: block; color: var(--ink); font-weight: 500; margin-bottom: 2px; }
+.shot-empty { display: grid; place-items: center; text-align: center; min-height: 200px; padding: 24px; border-radius: 14px; border: 1px dashed var(--border); color: var(--muted); }
+.design-note { margin-top: 28px; padding: 14px 16px; border-radius: 12px; background: var(--pending-surface); border: 1px solid color-mix(in srgb, var(--pending) 30%, transparent); font-size: 14px; line-height: 1.6; }
+.design-note b:first-child { display: block; font: 500 11.5px/1.4 "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--pending); margin-bottom: 4px; }
+.start-steps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; max-width: 760px; counter-reset: st; }
+.start-steps li { position: relative; padding: 18px 20px 18px 64px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); counter-increment: st; }
+.start-steps li::before { content: counter(st); position: absolute; left: 20px; top: 18px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-muted); color: var(--accent-strong); font: 600 14px/1 "Geist Mono", monospace; }
+.start-steps h3 { margin: 0 0 4px; font-size: 16px; }
+.start-steps p { margin: 0; color: var(--muted); }
+.start-steps dl { margin: 10px 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 14.5px; }
+.start-steps dt { color: var(--muted); } .start-steps dd { margin: 0; }
+.start-head { display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.start-head > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; }
+@media (max-width: 900px) { .start-head { grid-template-columns: minmax(0, 1fr); } .start-head > img { display: none; } }
+.showcase-facts { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 0 32px; }
+.showcase-facts div { padding: 16px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.showcase-facts b { display: block; margin-bottom: 4px; }
+.showcase-facts span { color: var(--muted); font-size: 14.5px; }
+@media (max-width: 760px) { .showcase-facts { grid-template-columns: minmax(0, 1fr); } }
+.stop-msg { margin: 12px 0 0; color: var(--muted); font-size: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="inner">
+    <a class="brand" href="#home"><img src="../../io-driven-mark.png" alt="">IO Driven</a>
+    <nav class="nav-links" aria-label="Site">
+      <div class="dd"><button type="button" aria-expanded="false" aria-haspopup="true" data-nav="industries">Industries ▾</button>
+        <div class="dd-panel ind-menu" id="ind-menu"></div></div>
+      <a href="#how" data-nav="how">How it works</a>
+      <div class="dd"><button type="button" aria-expanded="false" aria-haspopup="true">Who it's for ▾</button>
+        <div class="dd-panel" id="roles-panel"></div></div>
+      <a href="#devices" data-nav="devices">Devices</a>
+      <a href="#plans" data-nav="plans">Plans</a>
+      <a href="#try" data-nav="try" style="color:var(--night-amber)">Try it live</a>
+    </nav>
+    <div class="nav-end">
+      <a class="btn btn-ghost hide-sm" href="#signup">Sign in</a>
+      <a class="btn btn-cta" href="#signup">Create a workspace</a>
+      <button class="btn btn-ghost menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+    </div>
+  </div>
+</header>
+<nav class="mobile-menu" id="mobile-menu" aria-label="Site"></nav>
+
+<main id="main"></main>
+
+<section class="close-band night-close">
+  <div class="inner">
+    <h2>Tell us what you want to watch and what should happen.</h2>
+    <p>Start free, or talk to an automation specialist. We reply within one working day.</p>
+    <div class="row"><a class="btn btn-cta btn-lg" href="#signup">Create a workspace</a><a class="btn btn-ghost btn-lg" href="#contact">Talk to an automation specialist</a></div>
+  </div>
+</section>
+<footer class="foot"><div class="inner">
+  <span style="display:flex;gap:8px;align-items:center;color:var(--night-ink);font-weight:600"><img src="../../io-driven-mark.png" alt="" width="18" height="18" style="border-radius:4px">iodriven.tech</span>
+  <nav aria-label="Footer"><a href="#industries">Industries</a><a href="#try">Try it</a><a href="#devices">Devices</a><a href="#plans">Plans</a><a href="#contact">Contact</a><a href="#docs">Developer docs</a><a href="#showcase">Live workspace</a><a href="#credits">Photo credits</a><a href="#">Privacy</a></nav>
+  <span>© 2026 IO Driven</span>
+</div></footer>
+
+<div class="demo-chip"><a href="index.html">All demos</a><button type="button" id="theme">Dark</button></div>
+
+<script src="shared.js"></script>
+<script>
+const { hero, roles, img, html, statusChip } = IOD;
+// Launch with the four industries that have a simulation; barns and water
+// treatment come back when each has its own scenario.
+const businesses = IOD.businesses.filter((b) => b.try);
+
+// "Run this in your own workspace": what sign-up would start with. Kits
+// are the product's starter kits (frontend/src/lib/starter-kits.ts).
+const kits = {
+  greenhouses: { kit: "Greenhouse climate", device: "Greenhouse bay 1", parts: ["DHT22 air temperature and humidity", "Fan on a relay"],
+    rule: "When air temperature is above 30 °C for 10 s, turn the fan on; when that's no longer true, turn it back off.",
+    note: "Ready today: the Greenhouse climate kit and its “too hot” quick rule; the sign-up link that adds them is new. One gap: the quick rule turns the fan off as soon as it is no longer above 30 °C. Give it the 28 °C reset level the simulation shows." },
+  tanks: { kit: "Tank level", device: "Water tank 1", parts: ["HC-SR04 distance to the water", "Pump on a relay"],
+    rule: "When the tank is below 20 %, stop the pump; start it again once it's back above 30 %.",
+    note: "The kit exists, but its quick rule today is “distance to water above 50 cm → pump on” (refilling), in cm, not %. Align the kit's rule and add a level in % so the app matches this page." },
+  "cold-rooms": { kit: "Cold room", device: "Cold room 1", parts: ["DS18B20 probes (up to four)", "Alarm relay, email and phone alerts"],
+    rule: "When the room is warmer than −15 °C for 2 min, sound the alarm and alert the shift.",
+    note: "The kit exists, but the simulator makes up the same 18–42 °C readings for every kit, so a simulated cold room reads about 31 °C. Give the simulator per-kit ranges (around −19 °C here) and set the rule to −15 °C." },
+  machines: { kit: "Machine line", device: "Line 2", parts: ["MPU6050 vibration", "Stop relay and stack light"],
+    rule: "When vibration stays above 1.5 g for 10 s, stop the line and email maintenance. A person restarts it.",
+    note: "No kit yet: add a Machine line kit (MPU6050 and a relay) and a recipe that stops the line without restarting it." },
+};
+
+// Real screens from a workspace with simulated devices (local dev, 2026-12-14).
+const appShots = {
+  greenhouses: [["app-greenhouse-device", "The device", "Live readings, the fan and the trend, updated every few seconds."], ["app-greenhouse-rule", "The rule", "The same rule in the app: the reading, how long it must hold, what to switch."], ["app-alerts", "Notifications", "What fired, on which device, and when it cleared."]],
+  tanks: [["app-tank-device", "The device", "The pump, switched by the rule and confirmed by the device."], ["app-tank-rule", "The rule", "When, for how long, what to switch, and what happens after."], ["app-alerts", "Notifications", "Every firing, with the reading that caused it."]],
+  "cold-rooms": [["app-alerts", "Notifications", "The alert the shift receives, also as a push on the Android app."]],
+  machines: [],
+};
+const shotsHTML = (list) => list.map(([f, t, c]) => `<figure class="shot"><a href="img/${f}.jpg" target="_blank" rel="noopener"><img src="img/${f}.jpg" alt="Screenshot of the IO Driven app: ${t.toLowerCase()}" loading="lazy"></a><figcaption><b>${t}</b>${c}</figcaption></figure>`).join("");
+
+// Per-industry extras: what you need (statuses as in SCOPE.md) and questions.
+const extras = {
+  greenhouses: {
+    needs: [
+      ["Sensors", [["ESP32 board", "native", "Installed from the browser; Wi-Fi set up from a phone"], ["DHT22 air temperature and humidity", "native", "One per bay"], ["Soil moisture probe", "native", "Any 0–3.3 V analog sensor"]]],
+      ["Outputs", [["Relay for each fan, vent motor or valve", "native", "Use a contactor rated for the motor"]]],
+      ["Already have a climate controller?", [["Read it through Modbus", "planned", "With an edge connector on your network"]]],
+    ],
+    faq: [
+      ["Can each bay have its own rules?", "Yes. Each bay's sensor is its own device, and each rule names the sensors it watches and the outputs it switches."],
+      ["What happens if a sensor stops reporting?", "Missing or stale readings count as unknown, never as normal: the rule doesn't switch anything on a guess, and the device shows as offline."],
+      ["Can I still switch the fan by hand?", "Yes, from the web or the Android app. Put the output in manual mode and the rule only alerts you instead of switching."],
+    ],
+  },
+  tanks: {
+    needs: [
+      ["Sensors", [["ESP32 board", "native", "Installed from the browser; Wi-Fi set up from a phone"], ["HC-SR04 ultrasonic level sensor", "native", "Mounted above the water"], ["Pressure transmitter", "native", "Any 0–3.3 V analog sensor"], ["Flow meter with pulse output", "native", "Read by the pulse counter"]]],
+      ["Outputs", [["Relay driving the pump contactor", "native", "Never switch a motor directly from the board"]]],
+      ["Already have a PLC?", [["Read it through Modbus", "planned", "With an edge connector on your network"], ["Send its readings over HTTP", "contract", "If the PLC or gateway can post JSON"]]],
+    ],
+    faq: [
+      ["Does it replace the float switch or dry-run protection?", "No. Keep the protection that's built into the pump panel. IO Driven adds monitoring, history, alerts and a second line of control on top of it."],
+      ["What if the board is offline when the level drops?", "No command can reach an offline board. When it reconnects it immediately gets the latest intended state, and commands expire, so it never acts on an old instruction."],
+      ["Can one rule watch several tanks?", "Yes. A rule can combine readings from more than one device, for example: stop the pump if either tank is below 20 %."],
+    ],
+  },
+  machines: {
+    needs: [
+      ["Sensors", [["ESP32 board", "native", "Installed from the browser; Wi-Fi set up from a phone"], ["MPU6050 vibration sensor", "native", "Mounted on the motor or bearing housing"], ["Clamp-on current sensor", "native", "With a 0–3.3 V analog output"], ["Part counter", "native", "A proximity or photo sensor on the pulse counter"], ["Run state", "native", "A spare contact on a digital input"]]],
+      ["Outputs", [["Relay into the line's stop circuit", "native", "Wired by an electrician, alongside the emergency stop, never in its place"], ["Stack light", "native", "One relay per colour"]]],
+      ["Already have a PLC?", [["Read it through Modbus", "planned", "With an edge connector on your network"], ["Read it through OPC UA", "planned", "The connector stays on your network"]]],
+    ],
+    faq: [
+      ["Can it replace the emergency stop?", "No. Emergency stops and safety relays stay exactly as they are. IO Driven is monitoring and automation, not a certified safety system."],
+      ["Will the line restart by itself?", "Not with this rule. Stopping is automatic; restarting is a person's decision after checking the machine, from the web or the Android app."],
+      ["Is an MPU6050 enough for vibration?", "It's good at catching a rising vibration level, the “something changed” signal. It doesn't replace a dedicated vibration-analysis system."],
+    ],
+  },
+  "cold-rooms": {
+    needs: [
+      ["Sensors", [["ESP32 board", "native", "Installed from the browser; Wi-Fi set up from a phone"], ["DS18B20 temperature probes", "native", "Several on one cable, one board"], ["Door contact", "native", "A magnetic switch on a digital input"]]],
+      ["Outputs and alerts", [["Relay for a siren or light", "native", ""], ["Email and Android push alerts", "native", "Critical alerts can reach the phone"], ["Webhook to your own system", "native", "Signed, for an SMS service or a ticketing tool"]]],
+    ],
+    faq: [
+      ["Can it send text messages?", "Not directly. Email and Android push work today; a webhook can hand the alert to an SMS service you already use."],
+      ["Will I have a temperature record for inspections?", "Yes. Every reading is kept and charted: 7 days on the free plan, 90 days on paid plans."],
+      ["Who gets the alert?", "The people you choose for that rule. Each person decides whether their phone gets critical alerts only, or warnings too."],
+    ],
+  },
+};
+const byId = Object.fromEntries(businesses.map((b) => [b.id, b]));
+
+document.getElementById("ind-menu").innerHTML = businesses.map((b) =>
+  `<a href="#industry/${b.id}">${img(b.photo, "", 'alt=""')}<span>${b.title}<small>${b.measures.slice(0, 2).join(", ")}</small></span></a>`).join("")
+  + `<a class="all" href="#industries">All industries →</a>`;
+
+document.getElementById("roles-panel").innerHTML = Object.values(roles).map((r) =>
+  `<a href="#${r.id}">${img(r.photo, "", 'alt=""')}<span>${r.nav}<small>${r.lead.split(".")[0]}.</small></span></a>`).join("");
+document.getElementById("mobile-menu").innerHTML = `
+  <small>Industries</small>${businesses.map((b) => `<a href="#industry/${b.id}">${b.title}</a>`).join("")}<a href="#industries">All industries</a>
+  <small>More</small><a href="#how">How it works</a><a href="#try">Try it live</a><a href="#devices">Devices</a><a href="#plans">Plans</a><a href="#contact">Contact</a>
+  <small>Who it's for</small>${Object.values(roles).map((r) => `<a href="#${r.id}">${r.nav}</a>`).join("")}`;
+
+const home = `
+<section class="page" data-page="home">
+  <div class="hero">
+    ${img("greenhouse-wide", "hero-photo", 'fetchpriority="high"')}
+    <div class="inner">
+      <div>
+        <p class="eyebrow">${hero.eyebrow}</p>
+        <h1>${hero.lines[0]}<span>${hero.lines[1]}</span><span>${hero.lines[2]}</span></h1>
+        <p class="lead">${hero.lead}</p>
+        <div class="row"><a class="btn btn-cta btn-lg" href="#signup">Create a workspace</a><a class="btn btn-ghost btn-lg" href="#try">Explore the live demo</a></div>
+      </div>
+      ${html.heroCard()}
+    </div>
+  </div>
+  <div class="stats"><dl class="inner">${hero.stats.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}</dd><dd>${c}</dd></div>`).join("")}</dl></div>
+
+  <section class="block"><div class="inner">
+    <p class="eyebrow">Industries</p><h2 class="h2">What do you run?</h2>
+    <p class="lead">Anything that reports a number or a yes/no, and anything that can be switched. Pick the one closest to yours: each has its own page, with the rule running live.</p>
+    <div class="body strip">${businesses.map((b) => `<a href="#industry/${b.id}">${img(b.photo, "", 'alt=""')}<span class="strip-text"><small>${b.tag}</small><b>${b.title}</b><span>“${b.rule}”</span><em>See it and try it →</em></span></a>`).join("")}</div>
+  </div></section>
+
+  <section class="block alt"><div class="inner">
+    <p class="eyebrow">How it works</p><h2 class="h2">Four steps, every time a sensor speaks.</h2>
+    <p class="lead">Follow one reading from a greenhouse sensor to the fan and back.</p>
+    <div class="body">${html.journey()}</div>
+    <div class="row" style="margin-top:20px"><a class="btn btn-secondary" href="#how">Details and safeguards →</a></div>
+  </div></section>
+
+  <section class="block night-bg"><div class="inner teaser">
+    <div><p class="eyebrow" style="color:var(--night-sky)">Try it · simulation</p><h2 class="h2">Don't take our word for it. Drive a rule yourself.</h2>
+      <p class="lead">Move the temperature, change the thresholds, switch the safeguards. See what the fan would do, and why. No account, no device.</p>
+      <div class="row" style="margin-top:24px"><a class="btn btn-cta btn-lg" href="#try">Open the live demo</a><a class="btn btn-ghost btn-lg" href="#showcase">See the real app</a></div></div>
+    <div class="teaser-cards">${Object.entries(IOD.scenarios).map(([k, s]) => `<a href="#try/${k}">${img(s.photo, "", 'alt=""')}<span>${s.title}<span aria-hidden="true">→</span></span></a>`).join("")}</div>
+  </div></section>
+
+  <section class="block"><div class="inner">
+    <p class="eyebrow">Who it's for</p><h2 class="h2">One product, three reasons to use it.</h2>
+    <div class="body roles">${Object.values(roles).map((r) => `<a class="role-card" href="#${r.id}">${img(r.photo, "", 'alt=""')}<div><small>${r.short}</small><b>${r.nav}</b><p>${r.lead}</p><em>See what you get →</em></div></a>`).join("")}</div>
+  </div></section>
+
+  <section class="block"><div class="inner">
+    <p class="eyebrow">Safety</p><h2 class="h2">Built for equipment that can break.</h2>
+    <p class="lead">Every rule has three safeguards, always on, so noisy sensors don't wear out your relays.</p>
+    <div class="brakes">
+      <div><h3>Hold time</h3><p>The condition must stay true for a while before anything happens. A brief spike is ignored.</p></div>
+      <div><h3>Hysteresis</h3><p>It turns on at 30 °C but only resets below 28 °C, so it doesn't flick on and off around one number.</p></div>
+      <div><h3>Minimum interval</h3><p>A floor on how often a rule can act, whatever the data does.</p></div>
+    </div>
+    <div class="row" style="margin-top:28px"><a class="btn btn-secondary" href="#how">See them work on a noisy chart →</a></div>
+  </div></section>
+</section>`;
+
+const industries = `
+<section class="page" data-page="industries">
+  <header class="inner page-head"><p class="eyebrow">Industries</p><h1>Real sites, the same three steps.</h1>
+    <p class="lead">Every setup is a sensor, a rule in plain words and something that responds. Pick yours to see what it measures, what it switches and a typical rule.</p></header>
+  <div class="inner" style="padding-block:28px 88px"><div class="ind-grid">${businesses.map((b) => `
+    <a class="ind-card" href="#industry/${b.id}">${img(b.photo, "", 'alt=""')}<div><small>${b.tag}</small><b>${b.title}</b><p>${b.problem}</p><em>See it, and try the rule →</em></div></a>`).join("")}
+  </div></div>
+</section>`;
+
+const industry = `<section class="page" data-page="industry"><div id="ind"></div></section>`;
+
+function renderIndustry(id) {
+  const b = businesses.find((x) => x.id === id) || businesses[0], x = extras[b.id];
+  document.getElementById("ind").innerHTML = `
+    <div class="ind-banner">${img(b.photo)}<div class="inner">
+      <p class="crumbs"><a href="#industries">Industries</a> / ${b.title}</p>
+      <p class="eyebrow">${b.tag}</p><h1>${b.title}</h1>
+    </div></div>
+    <div class="inner" style="padding-block:40px 88px">
+      <div class="psb"><div><small>The problem</small><p>${b.problem}</p></div><div><small>What IO Driven does</small><p>${b.solution}</p></div><div><small>What you get</small><p>${b.benefit}</p></div></div>
+
+      <section class="ind-sec"><p class="eyebrow">See it work · simulation</p><h2 class="h2">A typical rule, running.</h2>
+        <p class="ind-rule">“${b.rule}”</p>
+        <form class="ind-sbx" onsubmit="return false">${html.sandbox(b.try)}</form>
+        <p class="needs-foot" style="margin-top:12px">Hold time, reset level and minimum interval are the same settings you'll find in the app's rule editor.</p>
+        <div class="run-band"><div><h3>Run this in your own workspace</h3>
+          <p>Sign up and your workspace starts with a simulated ${kits[b.id].device.toLowerCase().replace(/ \d+$/, "")} and this rule already made. No board needed.</p>
+          <p style="margin-top:10px"><span class="chip">${kits[b.id].kit} kit</span><span class="chip">readings every 5 s</span></p></div>
+          <a class="btn btn-cta btn-lg" href="#start/${b.id}">Run it in the app</a></div>
+      </section>
+
+      <section class="ind-sec"><p class="eyebrow">In the real app</p><h2 class="h2">What you'd see after signing up.</h2>
+        <p class="lead">Real screens from a workspace running simulated devices, not mock-ups.</p>
+        <div class="shots" style="margin-top:20px">${appShots[b.id].length ? shotsHTML(appShots[b.id]) : `<div class="shot-empty">Screens for ${b.title.toLowerCase()} come once the ${kits[b.id].kit} kit exists in the app.</div>`}</div>
+        <div class="row" style="margin-top:18px"><a class="btn btn-secondary" href="#showcase">Look around a live workspace (view only) →</a></div>
+      </section>
+
+      <section class="ind-sec ind-two">
+        <div><p class="eyebrow">What you need</p><h2 class="h3" style="margin-top:6px">Parts for a setup like this</h2>
+          <div class="needs">${x.needs.map(([h, items]) => `<div><h3>${h}</h3><ul>${items.map(([n, st, d]) => `<li><span>${n}</span>${statusChip(st)}${d ? `<small>${d}</small>` : ""}</li>`).join("")}</ul></div>`).join("")}</div>
+          <p class="needs-foot">Not sure what fits? <a href="#devices">See all devices</a> or <a href="#contact">ask us</a>.</p></div>
+        <div><p class="eyebrow">Questions</p><h2 class="h3" style="margin-top:6px">What people ask about ${b.title.toLowerCase()}</h2>
+          <div class="faq-list">${x.faq.map(([q, a]) => `<details><summary>${q}</summary><div>${a}</div></details>`).join("")}</div>
+          <div class="row" style="margin-top:20px"><a class="btn btn-primary" href="#signup">Create a workspace</a><a class="btn btn-secondary" href="#contact">Talk to us about it</a></div></div>
+      </section>
+
+      <section class="ind-sec"><h2 class="h3">Other industries</h2>
+        <div class="others">${businesses.filter((o) => o.id !== b.id).map((o) => `<a href="#industry/${o.id}">${img(o.photo, "", 'alt=""')}${o.title}</a>`).join("")}</div></section>
+    </div>`;
+  return IOD.mount.sandbox(document.getElementById("ind"), b.try);
+}
+
+const start = `<section class="page" data-page="start"><div id="start"></div></section>`;
+
+function renderStart(id) {
+  const b = businesses.find((x) => x.id === id) || businesses[0], k = kits[b.id];
+  document.getElementById("start").innerHTML = `
+    <div class="inner page-head start-head"><div>
+      <p class="eyebrow">Run it in the app · ${b.title}</p><h1>Try ${b.title.toLowerCase()} in your own workspace.</h1>
+      <p class="lead">Create an account and you land in your own workspace with a simulated device and the rule you just tried. Change it, break it, watch the history build up.</p></div>
+      ${img(b.photo, "", 'alt=""')}</div>
+    <div class="inner" style="padding-block:8px 88px">
+      <ol class="start-steps">
+        <li><h3>Create your account</h3><p>Email and password, or Google. Free, no card.</p></li>
+        <li><h3>We add a ${k.kit} setup</h3><p>A simulated device that reports every 5 seconds through the real platform, and the rule switched on.</p>
+          <dl><dt>Device</dt><dd>${k.device} · Simulated</dd><dt>Parts</dt><dd>${k.parts.join(" · ")}</dd><dt>Rule</dt><dd>${k.rule}</dd></dl></li>
+        <li><h3>Watch it, then make it yours</h3><p>Open the dashboard, change the thresholds, add people to the alert. When your board arrives, swap the simulated device for the real one.</p></li>
+      </ol>
+      <div class="row" style="margin-top:24px"><a class="btn btn-primary btn-lg" href="#signup">Create a workspace</a><a class="btn btn-secondary btn-lg" href="#industry/${b.id}">Back to ${b.title.toLowerCase()}</a></div>
+      <p class="design-note"><b>Design note · not on the real page</b>${k.note}</p>
+    </div>`;
+}
+
+const allShots = [...appShots.greenhouses, ...appShots.tanks.slice(0, 2)];
+const showcase = `
+<section class="page" data-page="showcase">
+  <header class="inner page-head"><p class="eyebrow">Live workspace · view only</p><h1>Look around a real workspace.</h1>
+    <p class="lead">A shared workspace with simulated devices for each industry, running on the real platform. Open any page; you can't change anything.</p></header>
+  <div class="inner" style="padding-block:20px 88px">
+    <div class="showcase-facts">
+      <div><b>Live</b><span>Simulated devices report every few seconds and the rules really fire.</span></div>
+      <div><b>View only</b><span>No settings to change, so every visitor sees the same thing.</span></div>
+      <div><b>Nothing goes out</b><span>Emails, phone alerts and webhooks are switched off here.</span></div>
+    </div>
+    <div class="shots">${shotsHTML(allShots)}</div>
+    <div class="row" style="margin-top:24px"><button type="button" class="btn btn-primary btn-lg" id="open-showcase">Open the live workspace</button><a class="btn btn-secondary btn-lg" href="#signup">Or get your own, free</a></div>
+    <p class="stop-msg" id="showcase-msg" role="status"></p>
+    <p class="design-note"><b>Design note · not on the real page</b>SCOPE.md lists “Public demo workspace” as not planned, because simulated devices already let anyone try the product after signing up. Build this only if sign-up proves to be the barrier: one shared view-only workspace, simulated devices, outgoing alerts off, no edits.</p>
+  </div>
+</section>`;
+
+document.getElementById("main").innerHTML = home + industries + industry + start + showcase + IOD.pages();
+document.getElementById("open-showcase").addEventListener("click", () => { document.getElementById("showcase-msg").textContent = "Demo stop: this would open the view-only workspace in the app."; });
+IOD.navUI(); IOD.themeChip();
+IOD.router((name, arg, el) => {
+  const stopInd = name === "industry" ? renderIndustry(arg) : null;
+  if (name === "start") renderStart(arg);
+  document.querySelector('[data-nav="industries"]').setAttribute("aria-current", name === "industry" || name === "industries" ? "page" : "false");
+  const stop = IOD.mount.shared(name, arg, el);
+  return () => { stop && stop(); stopInd && stopInd(); };
+});
+</script>
+</body>
+</html>
