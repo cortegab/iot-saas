@@ -24,6 +24,8 @@ const PAGES: [string, RegExp, RegExp][] = [
 test.describe("public site, signed out", () => {
   for (const lang of ["en", "es"] as const) {
     test(`every page answers in ${lang}`, async ({ page, baseURL }) => {
+      // 14 pages in one test; a dev server compiles each on first visit.
+      test.setTimeout(120_000);
       await page.context().addCookies([{ name: "iod.lang", value: lang, url: baseURL ?? "http://localhost:3000" }]);
       for (const [path, en, es] of PAGES) {
         const res = await page.goto(path);
