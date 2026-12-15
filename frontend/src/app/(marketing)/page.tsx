@@ -44,10 +44,13 @@ export default async function HomePage() {
         <div className={cn(INNER, "grid items-center gap-10 py-[72px] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]")}>
           <div>
             <p className={cn(EYEBROW, "mkt-fade mkt-fade-1 text-night-sky")}>{c.hero.eyebrow}</p>
-            <h1 className="mkt-fade mkt-fade-2 text-balance text-[38px] font-semibold leading-[1.02] tracking-[-0.04em] text-white md:text-[62px]">
-              {c.hero.line1}
-              <span className="block text-[#a9b6c9]">{c.hero.line2}</span>
-              <span className="block text-[#a9b6c9]">{c.hero.line3}</span>
+            {/* One sentence per line below lg: on phones the size follows the
+                screen width so the longest ("Your equipment responds.") still
+                fits. Beside the rule card (lg+) a long one may wrap. */}
+            <h1 className="mkt-fade mkt-fade-2 text-[min(48px,7.6vw)] font-semibold leading-[1.04] tracking-[-0.04em] text-white md:text-[62px] lg:text-balance">
+              <span className="block whitespace-nowrap lg:whitespace-normal">{c.hero.line1}</span>
+              <span className="block whitespace-nowrap lg:whitespace-normal text-[#a9b6c9]">{c.hero.line2}</span>
+              <span className="block whitespace-nowrap lg:whitespace-normal text-[#a9b6c9]">{c.hero.line3}</span>
             </h1>
             <p className="mkt-fade mkt-fade-3 mt-5 max-w-[50ch] text-[17px] leading-[1.6] text-[#d3dbe8]">
               {c.hero.leadBefore}
