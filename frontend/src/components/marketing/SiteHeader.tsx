@@ -109,7 +109,7 @@ export function SiteHeader() {
                 const photo = PHOTOS[INDUSTRY_PHOTOS[slug]];
                 return (
                   <Link key={slug} href={`/industries/${slug}`} className="overflow-hidden rounded-[10px] border border-[rgba(148,163,184,0.16)] text-[#e6edf7] hover:border-night-sky hover:bg-[rgba(148,163,184,0.08)]">
-                    <Image src={photo.src} alt="" width={180} height={110} className="h-[100px] w-full object-cover" />
+                    <span className="relative block h-[100px]"><Image src={photo.src} alt="" fill sizes="180px" className="object-cover" /></span>
                     <span className="block px-2.5 pb-2.5 pt-2 text-sm font-medium">
                       {c.industries[slug].title}
                       <small className="block truncate text-[12.5px] font-normal text-night-dim">{c.industries[slug].watches}</small>
