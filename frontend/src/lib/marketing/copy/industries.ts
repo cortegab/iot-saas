@@ -89,7 +89,7 @@ const en = {
       rule: "When the room is warmer than −15 °C for 2 min, sound the alarm and alert the shift.",
       needs: [
         ["Sensors", [["ESP32 board", "native", "Installed from the browser; Wi-Fi set up from a phone"], ["DS18B20 temperature probes", "native", "Up to four on one cable, one board"], ["Door contact", "native", "A magnetic switch on a digital input"]]],
-        ["Outputs and alerts", [["Relay for a siren or light", "native", ""], ["Email and Android push alerts", "native", "Critical alerts can reach the phone"], ["Webhook to your own system", "native", "Signed, for an SMS service or a ticketing tool"]]],
+        ["Outputs and alerts", [["Relay for a siren or light", "native", ""], ["Email and Android push alerts", "native", "Critical alerts can reach the phone"], ["Webhook to your own system", "native", "For an SMS service or a ticketing tool"]]],
       ],
       faq: [
         ["Can it send text messages?", "Not directly. Email and Android push work today; a webhook can hand the alert to an SMS service you already use."],
@@ -183,7 +183,7 @@ const es: IndustriesCopy = {
       rule: "Cuando la cámara esté por encima de −15 °C durante 2 min, haz sonar la alarma y avisa al turno.",
       needs: [
         ["Sensores", [["Placa ESP32", "native", "Se instala desde el navegador; el Wi-Fi se configura desde el teléfono"], ["Sondas de temperatura DS18B20", "native", "Hasta cuatro en un cable, una placa"], ["Contacto de puerta", "native", "Un interruptor magnético en una entrada digital"]]],
-        ["Salidas y avisos", [["Relé para una sirena o una luz", "native", ""], ["Avisos por correo y push en Android", "native", "Los avisos críticos pueden llegar al teléfono"], ["Webhook a tu propio sistema", "native", "Firmado, para un servicio de SMS o de tickets"]]],
+        ["Salidas y avisos", [["Relé para una sirena o una luz", "native", ""], ["Avisos por correo y push en Android", "native", "Los avisos críticos pueden llegar al teléfono"], ["Webhook a tu propio sistema", "native", "Para un servicio de SMS o de tickets"]]],
       ],
       faq: [
         ["¿Puede enviar mensajes de texto?", "No directamente. El correo y los push en Android funcionan hoy; un webhook puede pasarle el aviso a un servicio de SMS que ya uses."],
