@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { ApiRequestError, apiClient } from "@/lib/api-client";
-import { marketingCopy } from "@/lib/marketing-copy";
+import { contactCopy } from "@/lib/marketing/copy/contact";
 import { useLocale } from "@/lib/i18n";
 
 export type Deployment = "cloud" | "dedicated" | "on_prem" | "not_sure";
@@ -31,7 +31,7 @@ export function TalkToUsDialog({ open, onClose, deployment }: { open: boolean; o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const c = marketingCopy(useLocale());
+  const c = contactCopy(useLocale());
   const k = c.talk;
 
   useEffect(() => {
@@ -111,9 +111,9 @@ export function TalkToUsDialog({ open, onClose, deployment }: { open: boolean; o
         </Field>
         <Field label={k.interested}>
           <Select value={deploy} onChange={(e) => setDeploy(e.target.value as Deployment)}>
-            <option value="cloud">{c.deployment.options[0][0]}</option>
-            <option value="dedicated">{c.deployment.options[1][0]}</option>
-            <option value="on_prem">{c.deployment.options[2][0]}</option>
+            <option value="cloud">{k.options[0]}</option>
+            <option value="dedicated">{k.options[1]}</option>
+            <option value="on_prem">{k.options[2]}</option>
             <option value="not_sure">{k.notSure}</option>
           </Select>
         </Field>

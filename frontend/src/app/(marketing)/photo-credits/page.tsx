@@ -7,7 +7,7 @@ import { INNER, PageHead } from "@/components/marketing/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = commonCopy(await serverLocale());
-  return { title: `${c.credits.title} · IO Driven`, description: c.credits.lead };
+  return { title: `${c.credits.title} · IO Driven`, description: c.credits.lead, alternates: { canonical: "/photo-credits" } };
 }
 
 /** Every photograph on the public site with its author and licence

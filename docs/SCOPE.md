@@ -372,7 +372,7 @@ ESP32 ──MQTT/TLS──► EMQX ──► Ingestion (validates; a bad message
 
 | Capability | Status | Notes |
 |---|---|---|
-| Landing page: product tour, how it works, safety, onboarding, security, deployment options, FAQ | ✅ | |
+| Public site (multi-page, EN/ES): home, a page per industry (greenhouses, tanks and pumps, cold rooms, machines and lines) with its rule running in a browser simulation, `/try` (four simulated situations), how it works with safeguard switches and FAQ, devices and integrations with status words, deployment comparison (no prices), a page per role, photo credits, sitemap | ✅ | The simulation runs in the browser and reaches no device. Integration statuses follow this document (Modbus, OPC UA, Shelly/Tasmota: planned). |
 | "Talk to us" contact form | ✅ | Emails the owner and stores nothing; honeypot, 5 per address per hour. |
 | Privacy page (`/privacy`), linked from the landing and sign-in footers | 🚧 | Written from what the platform actually does (for example: backups are not encrypted). A factual draft, not reviewed by a lawyer. |
 

@@ -4,6 +4,7 @@ import { serverLocale } from "@/lib/i18n-server";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { CloseBand, SiteFooter } from "@/components/marketing/SiteFooter";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
+import { SITE_ORIGIN } from "@/lib/marketing/site";
 import "./marketing.css";
 
 /* The public site (DESIGN.md §10): every page shares the night header, the
@@ -25,7 +26,8 @@ const META = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  return META[await serverLocale()];
+  // Each page sets its own title, description and canonical path.
+  return { ...META[await serverLocale()], metadataBase: new URL(SITE_ORIGIN), alternates: { canonical: "/" } };
 }
 
 export default async function MarketingLayout({ children }: { children: ReactNode }) {
