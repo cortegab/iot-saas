@@ -33,9 +33,14 @@ export default async function HomePage() {
   return (
     <>
       <AnchorRedirect />
-      <section className="relative isolate flex min-h-[min(760px,92vh)] items-center overflow-hidden text-night-ink">
-        <Image src={hero.src} alt={hero.alt[locale]} fill priority sizes="100vw" className="mkt-kenburns -z-20 object-cover" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(7,11,22,0.92)_0%,rgba(7,11,22,0.72)_45%,rgba(7,11,22,0.25)_100%),linear-gradient(0deg,rgba(7,11,22,0.7),transparent_40%)] max-lg:bg-[linear-gradient(0deg,rgba(7,11,22,0.9),rgba(7,11,22,0.72))]" />
+      {/* Below lg the hero is tall and narrow, so the landscape photo sits in a
+          band behind the headline and fades into the night instead of being
+          stretched over the whole section. */}
+      <section className="relative isolate flex min-h-[min(760px,92vh)] items-center overflow-hidden bg-night text-night-ink">
+        <div className="absolute inset-x-0 top-0 -z-20 h-[min(420px,62vh)] lg:inset-0 lg:h-auto">
+          <Image src={hero.src} alt={hero.alt[locale]} fill priority sizes="100vw" className="mkt-kenburns object-cover object-[center_40%]" />
+        </div>
+        <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[min(420px,62vh)] bg-[linear-gradient(180deg,rgba(10,15,31,0.55)_0%,rgba(10,15,31,0.78)_55%,var(--color-night)_100%)] lg:inset-0 lg:h-auto lg:bg-[linear-gradient(90deg,rgba(7,11,22,0.92)_0%,rgba(7,11,22,0.72)_45%,rgba(7,11,22,0.25)_100%),linear-gradient(0deg,rgba(7,11,22,0.7),transparent_40%)]" />
         <div className={cn(INNER, "grid items-center gap-10 py-[72px] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]")}>
           <div>
             <p className={cn(EYEBROW, "mkt-fade mkt-fade-1 text-night-sky")}>{c.hero.eyebrow}</p>

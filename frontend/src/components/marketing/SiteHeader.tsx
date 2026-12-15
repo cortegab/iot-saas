@@ -98,8 +98,7 @@ export function SiteHeader() {
       <div className={cn(INNER, "flex h-[62px] items-center gap-2")}>
         <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[18px] font-bold tracking-[-0.01em] text-white">
           <BrandMark />
-          {/* Narrow phones keep the mark only, so sign-in and the menu fit. */}
-          <span className="max-[419px]:sr-only">IO Driven</span>
+          <span>IO Driven</span>
         </Link>
 
         <nav aria-label={c.nav.label} className="hidden items-center xl:flex">
