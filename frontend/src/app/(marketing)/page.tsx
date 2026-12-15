@@ -1,16 +1,10 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronDown, Code2, House, Wrench } from "lucide-react";
 import { CreateWorkspaceButton } from "@/components/marketing/CreateWorkspaceButton";
-import { EnterButton } from "@/components/marketing/EnterButton";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
-import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
-import { SectionsMenu } from "@/components/marketing/SectionsMenu";
 import { RuleLoopCard } from "@/components/marketing/RuleLoopCard";
 import { TalkToUsButton } from "@/components/marketing/TalkToUsButton";
 import { nightButtonClassName } from "@/components/marketing/night";
 import { cn } from "@/lib/cn";
-import { BrandMark } from "@/components/brand/BrandMark";
 import { marketingCopy, type MarketingCopy } from "@/lib/marketing-copy";
 import { serverLocale } from "@/lib/i18n-server";
 
@@ -91,33 +85,6 @@ export default async function LandingPage() {
   const c = marketingCopy(await serverLocale());
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[rgba(148,163,184,0.14)] bg-[rgba(9,13,27,0.82)] backdrop-blur-md">
-        <div className={cn(INNER, "flex h-[62px] items-center gap-4")}>
-          <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[18px] font-bold tracking-[-0.01em] text-white">
-            <BrandMark />
-            {/* Narrow phones keep the mark only, so sign-in and the menu fit. */}
-            <span className="max-[419px]:sr-only">IO Driven</span>
-          </Link>
-          {/* One row only where all seven fit (Spanish is the long one); below
-              xl they move into the menu button. */}
-          <nav aria-label={c.nav.label} className="hidden items-center xl:flex">
-            {c.nav.items.map(([id, label]) => (
-              <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-lg px-2 py-2 text-sm text-[#b8c4d6] hover:bg-[rgba(148,163,184,0.12)] hover:text-white">
-                {label}
-              </a>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <LanguageSwitch tone="night" />
-            <EnterButton />
-            {/* Below sm the header can't fit both; the hero's Talk to us is right below. */}
-            <TalkToUsButton className={cn(nightButtonClassName(), "max-sm:hidden")}>{c.nav.talk}</TalkToUsButton>
-            <SectionsMenu label={c.nav.menu} items={c.nav.items} className="xl:hidden" />
-          </div>
-        </div>
-      </header>
-
-      <main>
         <section id="top" className="night-bg relative overflow-hidden pb-10 pt-[72px] text-night-ink">
           <div className={INNER}>
             <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
@@ -303,37 +270,6 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section className="night-close py-16 text-center text-white md:py-[88px]">
-          <div className={INNER}>
-            <h2 className="mx-auto max-w-[22ch] text-balance text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[40px]">{c.close.title}</h2>
-            <p className="mt-3 text-[16px] text-night-muted">{c.close.body}</p>
-            <div className="mt-7 flex flex-wrap justify-center gap-2.5">
-              <CreateWorkspaceButton />
-              <TalkToUsButton className={nightButtonClassName({ kind: "ghost", size: "lg" })}>
-                {c.nav.talk}
-              </TalkToUsButton>
-              <EnterButton size="lg" />
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="bg-night-deep text-[13px] text-night-faint">
-        <div className={cn(INNER, "flex flex-wrap items-center justify-between gap-4 py-7")}>
-          <span className="flex items-center gap-2 font-semibold text-night-ink">
-            <BrandMark size={18} />
-            iodriven.tech
-          </span>
-          <span>{c.footer.tagline}</span>
-          <span className="flex items-center gap-4">
-            <Link href="/privacy" className="hover:text-night-ink hover:underline">
-              {c.footer.privacy}
-            </Link>
-            <span>© 2026 IO Driven</span>
-          </span>
-        </div>
-      </footer>
-      <RevealOnScroll />
     </>
   );
 }
