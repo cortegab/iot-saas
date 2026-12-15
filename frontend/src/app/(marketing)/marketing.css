@@ -34,8 +34,9 @@
 }
 
 
-/* The home hero's photo: a slow zoom, still under reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
+/* Hero and banner photos: a slow zoom on wide screens (a phone's crop is
+   already enlarged), still under reduced motion. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
   .mkt-kenburns {
     transform: scale(1.04);
     animation: mkt-kenburns 24s ease-in-out infinite alternate;
