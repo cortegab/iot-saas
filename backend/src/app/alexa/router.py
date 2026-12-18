@@ -8,9 +8,9 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.alexa import events, service
+from app.alexa import custom, events, service
 from app.db import get_session
-from app.oauth.clients import DEVICES_CONTROL
+from app.oauth.clients import ASSISTANT_USE, DEVICES_CONTROL
 from app.oauth.deps import require_oauth_scope
 from app.oauth.service import OAuthPrincipal
 
@@ -36,3 +36,22 @@ async def directive(
             session, principal.tenant_id, principal.grant_id, body.directive
         )
     return await service.handle(session, principal.tenant_id, principal.user_id, body.directive)
+
+
+class CustomRequestEnvelope(BaseModel):
+    """An Alexa Custom-model request (`version`, `session`, `context`,
+    `request`). Untrusted: the handler reads it defensively."""
+
+    request: dict[str, Any] = Field(...)
+    session: dict[str, Any] | None = None
+    context: dict[str, Any] | None = None
+    version: str | None = None
+
+
+@router.post("/assistant", include_in_schema=False)
+async def voice_assistant(
+    body: CustomRequestEnvelope,
+    principal: OAuthPrincipal = Depends(require_oauth_scope(ASSISTANT_USE)),
+    session: AsyncSession = Depends(get_session, scope="function"),
+) -> dict[str, Any]:
+    return await custom.handle(session, principal, body.model_dump())

@@ -553,3 +553,174 @@ async def test_revoked_link_gets_no_change_reports(
             await _acked_command(admin_session, s, True),
         )
     assert sent == []
+
+
+# ---- PR 6: the Custom model ("Alexa, ask IO Driven …") --------------------
+
+
+def _custom(
+    request_type: str,
+    *,
+    intent: str | None = None,
+    query: str | None = None,
+    locale: str = "en-US",
+    attributes: Json | None = None,
+) -> Json:
+    request: Json = {"type": request_type, "requestId": "req-1", "locale": locale}
+    if intent:
+        request["intent"] = {
+            "name": intent,
+            "slots": {"query": {"name": "query", "value": query}} if query else {},
+        }
+    return {
+        "version": "1.0",
+        "session": {"new": False, "sessionId": "s", "attributes": attributes or {}},
+        "context": {"System": {"apiEndpoint": "https://evil.example.com", "apiAccessToken": "t"}},
+        "request": request,
+    }
+
+
+async def _voice(client: httpx.AsyncClient, token: str, body: Json) -> Json:
+    resp = await client.post(
+        "/alexa/assistant", json=body, headers={"authorization": f"Bearer {token}"}
+    )
+    assert resp.status_code == 200, resp.text
+    result: Json = resp.json()
+    return result
+
+
+def _speech(body: Json) -> str:
+    return str(body["response"]["outputSpeech"]["text"])
+
+
+@pytest.fixture
+def voice_claude(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """The assistant on, with Claude scripted: append BetaMessages to the list."""
+    from anthropic.types.beta import BetaMessage
+
+    from app.assistant import service as assistant_service
+
+    monkeypatch.setattr(settings, "anthropic_api_key", SecretStr("sk-test"))
+    script: list[Any] = []
+    seen: list[Json] = []
+
+    async def fake(messages: list[Json], effort: str) -> BetaMessage:
+        seen.append({"messages": json.loads(json.dumps(messages)), "effort": effort})
+        item = script.pop(0)
+        return BetaMessage.model_validate(
+            {
+                "id": "msg_1",
+                "type": "message",
+                "role": "assistant",
+                "model": "claude-sonnet-5-5",
+                "content": item["content"],
+                "stop_reason": item["stop"],
+                "stop_sequence": None,
+                "usage": {"input_tokens": 10, "output_tokens": 5},
+            }
+        )
+
+    monkeypatch.setattr(assistant_service, "_create", fake)
+    script.append(seen)  # script[0] is the request log; replies follow
+    return script
+
+
+def _reply(text_: str) -> Json:
+    return {"content": [{"type": "text", "text": text_}], "stop": "end_turn"}
+
+
+def _tool(name: str, **args: Any) -> Json:
+    return {
+        "content": [
+            {"type": "tool_use", "id": f"toolu_{uuid.uuid4().hex[:6]}", "name": name, "input": args}
+        ],
+        "stop": "tool_use",
+    }
+
+
+async def test_voice_launch_and_question(
+    client: httpx.AsyncClient, admin_session: AsyncSession, voice_claude: list[Any]
+) -> None:
+    s = await _setup(client, admin_session)
+    seen = voice_claude.pop(0)
+    launch = await _voice(client, s["token"], _custom("LaunchRequest"))
+    assert _speech(launch) == "What would you like to know about Farm?"
+    assert launch["response"]["shouldEndSession"] is False
+
+    voice_claude.append(_reply("It's 27.5 degrees in Greenhouse 1."))
+    body = await _voice(
+        client,
+        s["token"],
+        _custom("IntentRequest", intent="AskHowIntent", query="warm is greenhouse one"),
+    )
+    assert _speech(body) == "It's 27.5 degrees in Greenhouse 1."
+    assert body["sessionAttributes"]["conversation_id"]
+    asked = seen[0]["messages"][0]["content"]
+    assert asked[1]["text"] == "how warm is greenhouse one"
+    assert "Channel: voice" in asked[0]["text"]
+    assert seen[0]["effort"] == "low"
+
+
+async def test_voice_command_needs_a_yes(
+    client: httpx.AsyncClient,
+    admin_session: AsyncSession,
+    voice_claude: list[Any],
+    _mock_redis_publish: AsyncMock,
+) -> None:
+    s = await _setup(client, admin_session)
+    voice_claude.pop(0)
+    published: list[Json] = []
+    _mock_redis_publish.side_effect = _acking(admin_session, published)
+
+    voice_claude += [
+        _tool("request_actuator_command", device_id=s["device_id"], actuator="fan", value="on"),
+        _reply("¿Enciendo el ventilador de Greenhouse 1?"),
+    ]
+    body = await _voice(
+        client,
+        s["token"],
+        _custom("IntentRequest", intent="AskTurnOnIntent", query="el ventilador", locale="es-MX"),
+    )
+    attributes = body["sessionAttributes"]
+    assert attributes["pending_action"]
+    assert published == []
+
+    yes = await _voice(
+        client,
+        s["token"],
+        _custom("IntentRequest", intent="AMAZON.YesIntent", locale="es-MX", attributes=attributes),
+    )
+    assert _speech(yes) == "Listo. ¿Algo más?"
+    assert published[0]["source"] == "assistant"
+    assert "pending_action" not in yes["sessionAttributes"]
+
+
+async def test_voice_no_cancels(
+    client: httpx.AsyncClient, admin_session: AsyncSession, voice_claude: list[Any]
+) -> None:
+    s = await _setup(client, admin_session)
+    voice_claude.pop(0)
+    voice_claude += [
+        _tool("request_actuator_command", device_id=s["device_id"], actuator="fan", value="off"),
+        _reply("Turn off Greenhouse 1 Fan?"),
+    ]
+    body = await _voice(
+        client, s["token"], _custom("IntentRequest", intent="AskTurnOffIntent", query="the fan")
+    )
+    no = await _voice(
+        client,
+        s["token"],
+        _custom("IntentRequest", intent="AMAZON.NoIntent", attributes=body["sessionAttributes"]),
+    )
+    assert _speech(no).startswith("Okay, I won't change it.")
+
+
+async def test_voice_assistant_off_is_spoken(
+    client: httpx.AsyncClient, admin_session: AsyncSession
+) -> None:
+    s = await _setup(client, admin_session)
+    body = await _voice(
+        client, s["token"], _custom("IntentRequest", intent="AskWhatIntent", query="is the temp")
+    )
+    assert "isn't switched on" in _speech(body)
+    assert body["response"]["shouldEndSession"] is True
