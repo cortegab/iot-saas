@@ -79,6 +79,11 @@ class Settings(BaseSettings):
     # Both empty = Alexa only learns state when it asks (ReportState).
     alexa_lwa_client_id: str = ""
     alexa_lwa_client_secret: SecretStr = SecretStr("")
+    # The AI assistant (app/assistant). Empty key = the assistant is off.
+    anthropic_api_key: SecretStr = SecretStr("")
+    assistant_model: str = "claude-sonnet-5-5"
+    # Questions per workspace per calendar month (web and voice together).
+    assistant_monthly_limit: int = 500
     # North America; Europe is api.eu.amazonalexa.com, Far East api.fe.amazonalexa.com.
     alexa_event_gateway_url: str = "https://api.amazonalexa.com/v3/events"
 
