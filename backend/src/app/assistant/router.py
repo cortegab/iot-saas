@@ -74,6 +74,7 @@ async def ask(
         pending_action=PendingActionResponse(id=pending.id, summary=pending.summary)
         if pending
         else None,
+        rule_link=result.rule_link,
     )
 
 

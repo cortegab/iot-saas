@@ -7,6 +7,7 @@ import {
   ListChecks,
   MapPin,
   Settings,
+  Sparkles,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -47,6 +48,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboards", label: "nav.dashboards", icon: LayoutDashboard, count: "dashboards" },
       { href: "/devices", label: "nav.devices", icon: Cpu, count: "devices" },
       { href: "/notifications", label: "nav.notifications", tabLabel: "nav.alerts", icon: Bell, alertCount: true },
+      { href: "/assistant", label: "nav.assistant", icon: Sparkles },
     ],
   },
   {

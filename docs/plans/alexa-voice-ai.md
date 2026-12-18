@@ -1,6 +1,6 @@
 # Alexa + AI assistant — combined plan
 
-Status: approved 2026-12-18 (with Spanish support), in progress. PR 1 = #389, PR 2 = #390, PR 3 = #391, PR 4 stacked on them. Supersedes the 3-PR Alexa-only plan (2026-12-16).
+Status: approved 2026-12-18 (with Spanish support), in progress. PR 1 = #389, PR 2 = #390, PR 3 = #391, PR 4 = #392, PR 5 stacked on them. Supersedes the 3-PR Alexa-only plan (2026-12-16).
 
 Goal: users control and query the platform by voice, and an AI assistant (Claude Sonnet 5.5)
 can **inform** (status, alerts, explanations) and **execute** (actuator commands) — by voice
@@ -157,7 +157,11 @@ console Account Linking values.
 
 - Panel: questions about the tenant ("how is greenhouse 2?", "why did the fan turn on?"),
   commands with a Confirm button.
-- Rule editor: "Describe the rule" → fills the form/ladder draft; the user saves.
+- Rules: the `suggest_rule` tool picks one of the editor's recipes, checks the device,
+  metric and actuator, and returns `/rules/new?recipe=…&device=…&metric=…&actuatorDevice=…
+  &actuator=…&value=…`; the page shows **Open in rule editor** and the person saves there
+  (all the editor's validation and anti-flapping defaults apply). Free-form rule trees can
+  come later.
 - en + es; generated API types.
 
 ## PR 6 — Voice assistant (Custom model)

@@ -14,6 +14,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -83,6 +84,43 @@ TOOLS: list[dict[str, Any]] = [
             "value": {"type": "string", "description": "on, off, a number or an allowed value."},
         },
     ),
+    _tool(
+        "suggest_rule",
+        "Prepare a new automation rule from one of the platform's recipes and give the person "
+        "a link that opens it in the rule editor, where they review and save it (nothing is "
+        "saved here). Recipes: too-hot (reading above a limit switches an actuator on, and "
+        "off again when it drops), reading-high (reading above a limit sends a notification), "
+        "humidity-low (reading below a limit sends a notification), tank-low (reading below "
+        "a limit switches an actuator off and latches), door-open (an on/off reading on for "
+        "2 minutes sends an email), offline (a device disconnects: notification), schedule "
+        "(switch an actuator on every day at 22:00; the time is changed in the editor). Use "
+        "empty strings for fields a recipe doesn't use.",
+        {
+            "recipe": {
+                "type": "string",
+                "enum": [
+                    "too-hot",
+                    "reading-high",
+                    "humidity-low",
+                    "tank-low",
+                    "door-open",
+                    "offline",
+                    "schedule",
+                ],
+            },
+            "device_id": {
+                "type": "string",
+                "description": "The device whose reading (or connection) the rule watches.",
+            },
+            "metric": {"type": "string", "description": "Metric key it reads, or empty."},
+            "actuator_device_id": {
+                "type": "string",
+                "description": "Device of the actuator to switch, or empty.",
+            },
+            "actuator": {"type": "string", "description": "Actuator key to switch, or empty."},
+            "threshold": {"type": "string", "description": "The limit as a number, or empty."},
+        },
+    ),
 ]
 
 
@@ -112,6 +150,7 @@ class ToolContext:
     user_id: uuid.UUID
     can_control: bool
     pending: PendingAction | None = None
+    rule_link: str | None = None
 
 
 def _uuid(raw: object) -> uuid.UUID:
@@ -271,6 +310,50 @@ async def _request_command(ctx: ToolContext, args: dict[str, Any]) -> Any:
     }
 
 
+_READING_RECIPES = {"too-hot", "reading-high", "humidity-low", "tank-low", "door-open"}
+_SWITCH_RECIPES = {"too-hot", "tank-low", "schedule"}
+
+
+async def _suggest_rule(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    if not ctx.can_control:
+        raise ToolError("Only owners and admins can create rules.")
+    recipe = str(args.get("recipe"))
+    params: dict[str, str] = {"recipe": recipe}
+    if recipe != "schedule":
+        device = await voice.get_device(ctx.session, ctx.tenant_id, _uuid(args.get("device_id")))
+        if device is None:
+            raise ToolError("No such device in this workspace.")
+        params["device"] = str(device.id)
+        if recipe in _READING_RECIPES:
+            metric = str(args.get("metric") or "")
+            if not any(sensor.key == metric for sensor in device.sensors):
+                raise ToolError("That device has no sensor with this metric key.")
+            params["metric"] = metric
+    if recipe in _SWITCH_RECIPES:
+        target = await voice.get_device(
+            ctx.session, ctx.tenant_id, _uuid(args.get("actuator_device_id"))
+        )
+        actuator = target.actuator(str(args.get("actuator") or "")) if target else None
+        if target is None or actuator is None or actuator.value_type != "bool":
+            raise ToolError("This recipe needs an on/off actuator from list_devices.")
+        params["actuatorDevice"] = str(target.id)
+        params["actuator"] = actuator.key
+    threshold = str(args.get("threshold") or "").strip()
+    if threshold and recipe in _READING_RECIPES:
+        try:
+            number = float(threshold)
+        except ValueError as exc:
+            raise ToolError("The threshold must be a number.") from exc
+        if not math.isfinite(number):
+            raise ToolError("The threshold must be a number.")
+        params["value"] = f"{number:g}"
+    ctx.rule_link = f"/rules/new?{urlencode(params)}"
+    return {
+        "status": "ready_to_review",
+        "note": "A button opens it in the rule editor; the person reviews and saves it there.",
+    }
+
+
 async def take_pending(
     action_id: str, tenant_id: uuid.UUID, user_id: uuid.UUID
 ) -> PendingAction | None:
@@ -302,4 +385,6 @@ async def run(ctx: ToolContext, name: str, args: dict[str, Any]) -> Any:
         return await _list_rules(ctx)
     if name == "request_actuator_command":
         return await _request_command(ctx, args)
+    if name == "suggest_rule":
+        return await _suggest_rule(ctx, args)
     raise ToolError(f"Unknown tool {name}.")
