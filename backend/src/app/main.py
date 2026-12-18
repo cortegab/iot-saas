@@ -25,6 +25,7 @@ from app.ingestion.router import router as ingestion_router
 from app.logging_config import configure_logging
 from app.meta.router import router as meta_router
 from app.notifications.router import router as notifications_router
+from app.oauth.router import router as oauth_router
 from app.paging import TOTAL_HEADER
 from app.push.router import router as push_router
 from app.readiness.router import router as readiness_router
@@ -84,6 +85,7 @@ app.include_router(notifications_router)
 app.include_router(zones_router)
 app.include_router(contact_router)
 app.include_router(push_router)
+app.include_router(oauth_router)
 app.include_router(meta_router)
 app.include_router(readiness_router)
 

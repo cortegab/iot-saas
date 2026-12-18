@@ -67,6 +67,11 @@ class Settings(BaseSettings):
     google_client_id_web: str = ""
     google_client_id_android: str = ""
 
+    # Account linking (app/oauth): the client secret Amazon Alexa sends to
+    # POST /oauth/token (HTTP Basic), the same value as the Alexa console's
+    # Account Linking page. Empty = the `alexa` client is off.
+    alexa_oauth_client_secret: SecretStr = SecretStr("")
+
     mqtt_simulator_username: str = "__simulator__"
     mqtt_simulator_password: SecretStr = SecretStr("dev-only-change-me")
 
