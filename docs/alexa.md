@@ -52,4 +52,7 @@ Device and actuator names are yours; short, distinct names work best by voice.
   so Alexa says it has no reading rather than giving an old value.
 - **Number actuators go from 0 to 100.** Templates don't record a range yet, so Alexa offers
   0–100 for every number actuator; the firmware still enforces its own limits.
+- **The Alexa app follows changes made elsewhere.** When a rule or the dashboard switches an
+  actuator and the device confirms, IO Driven tells Alexa, so the Alexa app shows the new state.
+  (Sensor readings are fetched when you ask, not pushed.)
 - The command log shows voice commands as **By voice (Alexa)**.

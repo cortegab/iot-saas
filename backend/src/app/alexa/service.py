@@ -55,10 +55,10 @@ def _interface(name: str, version: str = "3", **extra: Any) -> Json:
     return {"type": "AlexaInterface", "interface": name, "version": version, **extra}
 
 
-def _props(name: str, *, controllable: bool = True) -> Json:
+def _props(name: str, *, controllable: bool = True, proactive: bool = False) -> Json:
     props: Json = {
         "supported": [{"name": name}],
-        "proactivelyReported": False,
+        "proactivelyReported": proactive,
         "retrievable": True,
     }
     if not controllable:
@@ -104,7 +104,12 @@ def _is_mode(actuator: VoiceActuator) -> bool:
 def _actuator_endpoint(device: VoiceDevice, actuator: VoiceActuator) -> Json | None:
     caps = _base_capabilities()
     if actuator.value_type == "bool":
-        caps.append(_interface("Alexa.PowerController", properties=_props("powerState")))
+        caps.append(
+            _interface(
+                "Alexa.PowerController",
+                properties=_props("powerState", proactive=settings.alexa_events_enabled),
+            )
+        )
         category = "SWITCH"
     elif _is_mode(actuator):
         caps.append(
@@ -112,7 +117,7 @@ def _actuator_endpoint(device: VoiceDevice, actuator: VoiceActuator) -> Json | N
                 "Alexa.ModeController",
                 instance=actuator.key,
                 capabilityResources={"friendlyNames": _text(actuator.name)},
-                properties=_props("mode"),
+                properties=_props("mode", proactive=settings.alexa_events_enabled),
                 configuration={
                     "ordered": False,
                     "supportedModes": [
@@ -132,7 +137,7 @@ def _actuator_endpoint(device: VoiceDevice, actuator: VoiceActuator) -> Json | N
                 "Alexa.RangeController",
                 instance=actuator.key,
                 capabilityResources={"friendlyNames": _text(actuator.name)},
-                properties=_props("rangeValue"),
+                properties=_props("rangeValue", proactive=settings.alexa_events_enabled),
                 configuration={
                     "supportedRange": {
                         "minimumValue": RANGE_MIN,
@@ -244,10 +249,14 @@ def _prop(
     }
 
 
-def _connectivity(device: VoiceDevice) -> Json:
+def connectivity_property(online: bool) -> Json:
     return _prop(
-        "Alexa.EndpointHealth", "connectivity", {"value": "OK" if device.online else "UNREACHABLE"}
+        "Alexa.EndpointHealth", "connectivity", {"value": "OK" if online else "UNREACHABLE"}
     )
+
+
+def _connectivity(device: VoiceDevice) -> Json:
+    return connectivity_property(device.online)
 
 
 def actuator_property(actuator: VoiceActuator, value: Any) -> Json | None:
@@ -456,6 +465,24 @@ async def control(
     return response(directive, properties)
 
 
+def accept_grant_response() -> Json:
+    return {
+        "event": {
+            "header": _header("Alexa.Authorization", "AcceptGrant.Response"),
+            "payload": {},
+        }
+    }
+
+
+def accept_grant_error(message: str) -> Json:
+    return {
+        "event": {
+            "header": _header("Alexa.Authorization", "ErrorResponse"),
+            "payload": {"type": "ACCEPT_GRANT_FAILED", "message": message},
+        }
+    }
+
+
 def discovery_response(endpoints: list[Json]) -> Json:
     return {
         "event": {
@@ -476,14 +503,6 @@ async def handle(
         if namespace == "Alexa.Discovery" and name == "Discover":
             devices = await voice.list_devices(session, tenant_id)
             return discovery_response(discovery_endpoints(devices))
-        if namespace == "Alexa.Authorization" and name == "AcceptGrant":
-            # Stored in PR 3 (ChangeReports); acknowledged so linking succeeds.
-            return {
-                "event": {
-                    "header": _header("Alexa.Authorization", "AcceptGrant.Response"),
-                    "payload": {},
-                }
-            }
         if namespace == "Alexa" and name == "ReportState":
             return await report_state(session, tenant_id, directive)
         if namespace in ("Alexa.PowerController", "Alexa.RangeController", "Alexa.ModeController"):

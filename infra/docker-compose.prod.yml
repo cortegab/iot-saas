@@ -122,6 +122,8 @@ services:
       EMQX_API_SECRET: ${EMQX_API_SECRET:-}
       GOOGLE_CLIENT_ID_ANDROID: ${GOOGLE_CLIENT_ID_ANDROID:-}
       ALEXA_OAUTH_CLIENT_SECRET: ${ALEXA_OAUTH_CLIENT_SECRET:-}
+      ALEXA_LWA_CLIENT_ID: ${ALEXA_LWA_CLIENT_ID:-}
+      ALEXA_LWA_CLIENT_SECRET: ${ALEXA_LWA_CLIENT_SECRET:-}
       MQTT_SIMULATOR_USERNAME: ${MQTT_SIMULATOR_USERNAME:-__simulator__}
       MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-}
       TELEMETRY_BATCH_SIZE: ${TELEMETRY_BATCH_SIZE}
@@ -204,6 +206,9 @@ services:
       # Push notifications (docs/mobile-push.md): the Firebase service-account
       # key, mounted read-only below. Unset on the host: push stays off.
       FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:+/run/secrets/fcm-service-account.json}
+      # Alexa ChangeReports (app/alexa/events.py) are sent from the worker.
+      ALEXA_LWA_CLIENT_ID: ${ALEXA_LWA_CLIENT_ID:-}
+      ALEXA_LWA_CLIENT_SECRET: ${ALEXA_LWA_CLIENT_SECRET:-}
     volumes:
       - ${FCM_SERVICE_ACCOUNT_FILE:-/dev/null}:/run/secrets/fcm-service-account.json:ro
     depends_on:

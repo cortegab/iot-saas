@@ -331,3 +331,17 @@ async def revoke_grant(
 def client_name(client_id: str) -> str:
     client = clients.get_client(client_id)
     return client.name if client else client_id
+
+
+async def active_grant_ids(
+    session: AsyncSession, tenant_id: uuid.UUID, client_id: str
+) -> set[uuid.UUID]:
+    """The workspace's live links to one client (revoked ones left out)."""
+    result = await session.execute(
+        select(OAuthGrant.id).where(
+            OAuthGrant.tenant_id == tenant_id,
+            OAuthGrant.client_id == client_id,
+            OAuthGrant.revoked_at.is_(None),
+        )
+    )
+    return set(result.scalars().all())

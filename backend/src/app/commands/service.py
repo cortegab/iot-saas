@@ -484,3 +484,13 @@ async def wait_for_ack(
             found, last = await last_acked_value(session, tenant_id, device_id, actuator)
             return "acked" if found and last == value else "timeout"
         await asyncio.sleep(poll_every)
+
+
+async def get_command(
+    session: AsyncSession, tenant_id: uuid.UUID, command_id: uuid.UUID
+) -> Command | None:
+    return (
+        await session.execute(
+            select(Command).where(Command.tenant_id == tenant_id, Command.id == command_id)
+        )
+    ).scalar_one_or_none()
