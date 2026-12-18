@@ -49,4 +49,5 @@ class CommandResponse(BaseModel):
     expired_at: datetime | None = None
     # Who sent a manual command; null for a rule's.
     requested_by: uuid.UUID | None = None
+    source: str | None = None
     latency_ms: float

@@ -1,6 +1,6 @@
 # Alexa + AI assistant — combined plan
 
-Status: approved 2026-12-18 (with Spanish support), in progress. Supersedes the 3-PR Alexa-only plan (2026-12-16).
+Status: approved 2026-12-18 (with Spanish support), in progress. PR 1 = #389; PR 2 stacked on it. Supersedes the 3-PR Alexa-only plan (2026-12-16).
 
 Goal: users control and query the platform by voice, and an AI assistant (Claude Sonnet 5.5)
 can **inform** (status, alerts, explanations) and **execute** (actuator commands) — by voice
@@ -118,9 +118,11 @@ console Account Linking values.
 
 ## PR 2 — Alexa Smart Home
 
-- `app/voice/service.py` (shared): `list_endpoints(tenant)`, `read_state(device)`,
+- `app/voice/service.py` (shared): `list_devices(tenant)`, `actuator_state(device, key)`,
   `command_and_wait(device, actuator, value, source, user)` → publishes via the existing
-  manual-command path, waits for the ack (≤ ~7 s) via Redis, returns acked / timeout / offline.
+  manual-command path, polls for the ack (6 s, `ALEXA_ACK_TIMEOUT_SECONDS`), returns acked /
+  timeout / offline. Answered synchronously inside Alexa's 8 s window, not as a deferred
+  response, so PR 2 doesn't need PR 3's event-gateway tokens.
 - `app/alexa/`: `POST /alexa/directive` (called by the Lambda with the user's OAuth token):
   Discovery (actuators → PowerController / RangeController / ModeController by catalog type;
   sensors → TemperatureSensor or RangeController read-only), control directives, ReportState.

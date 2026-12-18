@@ -47,4 +47,7 @@ class Command(Base):
     requested_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # Who asked, for the command log: "alexa", "assistant", … Null for rule
+    # and dashboard commands (rule_id / requested_by already tell those apart).
+    source: Mapped[str | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

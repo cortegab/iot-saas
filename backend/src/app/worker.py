@@ -644,6 +644,7 @@ async def _handle_manual_command(
         value = data["value"]
         requested_by = uuid.UUID(data["requested_by"]) if data.get("requested_by") else None
         command_id = uuid.UUID(data["command_id"]) if data.get("command_id") else None
+        source = str(data["source"])[:32] if data.get("source") else None
     except (KeyError, TypeError, ValueError) as exc:
         log.warning("dropping malformed manual command request: %s", exc)
         return
@@ -661,6 +662,7 @@ async def _handle_manual_command(
         value=value,
         command_id=command_id,
         requested_by=requested_by,
+        source=source,
     )
 
 
