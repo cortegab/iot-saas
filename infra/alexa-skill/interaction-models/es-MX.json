@@ -1,0 +1,211 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "io driven",
+      "intents": [
+        {
+          "name": "AskIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "dime {query}",
+            "revisa {query}",
+            "por favor {query}",
+            "muéstrame {query}",
+            "quiero saber {query}",
+            "consulta {query}"
+          ]
+        },
+        {
+          "name": "AskHowIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cómo {query}",
+            "como {query}"
+          ]
+        },
+        {
+          "name": "AskHowMuchIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cuánto {query}",
+            "cuánta {query}",
+            "cuántos {query}"
+          ]
+        },
+        {
+          "name": "AskWhatIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "qué {query}",
+            "que {query}"
+          ]
+        },
+        {
+          "name": "AskWhichIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cuál {query}",
+            "cuáles {query}"
+          ]
+        },
+        {
+          "name": "AskIsIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "está {query}",
+            "esta {query}"
+          ]
+        },
+        {
+          "name": "AskAreIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "están {query}"
+          ]
+        },
+        {
+          "name": "AskAnyIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "hay {query}",
+            "hubo {query}"
+          ]
+        },
+        {
+          "name": "AskWhyIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "por qué {query}"
+          ]
+        },
+        {
+          "name": "AskWhenIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cuándo {query}"
+          ]
+        },
+        {
+          "name": "AskTurnOnIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "enciende {query}",
+            "prende {query}",
+            "activa {query}"
+          ]
+        },
+        {
+          "name": "AskTurnOffIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "apaga {query}",
+            "desactiva {query}"
+          ]
+        },
+        {
+          "name": "AskSetIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "pon {query}",
+            "ajusta {query}",
+            "cambia {query}"
+          ]
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        }
+      ],
+      "types": []
+    }
+  }
+}

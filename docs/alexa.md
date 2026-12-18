@@ -40,6 +40,25 @@ are named after the metric.
 
 Device and actuator names are yours; short, distinct names work best by voice.
 
+## Asking the assistant
+
+The same skill also reaches the IO Driven assistant (when your company has it switched on):
+start with **"Alexa, ask IO Driven …"** ("Alexa, pídele a IO Driven …" / "Alexa, pregúntale a
+IO Driven …"), or **"Alexa, open IO Driven"** and then ask.
+
+| English | Español |
+|---|---|
+| "Alexa, ask IO Driven how warm is greenhouse one" | "Alexa, pregúntale a IO Driven cómo está el invernadero uno" |
+| "Alexa, ask IO Driven are there any alerts today" | "Alexa, pregúntale a IO Driven si hay alertas hoy" |
+| "Alexa, ask IO Driven to turn on the fan in greenhouse one" | "Alexa, pídele a IO Driven que encienda el ventilador del invernadero uno" |
+
+- **It asks before it acts.** For a command it says what it will do and waits for **"yes"**
+  ("sí"); "no" cancels. Then it says whether the device confirmed.
+- After an answer you can keep asking without "Alexa, ask IO Driven" again, until you say
+  "stop" or stay silent.
+- Questions count toward the workspace's monthly assistant questions (shown on the
+  Assistant page). Answers come from AI and can be wrong.
+
 ## Expected behaviour
 
 - **Alexa answers after the device confirms.** If the device is offline or doesn't confirm

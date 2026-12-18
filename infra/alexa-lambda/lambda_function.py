@@ -1,9 +1,14 @@
-"""iodriven-alexa: the Alexa Smart Home skill's Lambda (us-east-1).
+"""iodriven-alexa: the IO Driven skill's Lambda (us-east-1), for both of the
+multi-capability skill's models.
 
 A thin proxy (docs/plans/alexa-voice-ai.md): it takes the account-linking
-token out of each directive and forwards the directive to the IO Driven API,
-which does everything else. Standard library only, so it can be pasted into
-the Lambda console's code editor as is.
+token out of each request and forwards it to the IO Driven API, which does
+everything else.
+- Smart Home directives ({"directive": ...}) → POST /alexa/directive
+- Custom-model requests ({"request": ...}, "Alexa, ask IO Driven …")
+  → POST /alexa/assistant
+Standard library only, so it can be pasted into the Lambda console's code
+editor as is.
 
 Environment variable: IODRIVEN_API_URL (default https://api.iodriven.tech).
 Set the function's timeout to 8 seconds (Alexa's own limit).
@@ -46,7 +51,69 @@ def _error(directive, error_type, message):
     return {"event": event}
 
 
+_SPEECH = {
+    "en": {
+        "link": "To use IO Driven, link your account in the Alexa app. I sent a card there.",
+        "role": "Only owners and admins of the workspace can use the IO Driven assistant.",
+        "slow": "IO Driven is taking too long to answer. Please try again.",
+        "error": "IO Driven had a problem. Please try again later.",
+    },
+    "es": {
+        "link": "Para usar IO Driven, vincula tu cuenta en la app de Alexa. Te envié una tarjeta.",
+        "role": "Solo los propietarios y administradores del espacio pueden usar el asistente.",
+        "slow": "IO Driven está tardando demasiado en responder. Inténtalo de nuevo.",
+        "error": "IO Driven tuvo un problema. Inténtalo más tarde.",
+    },
+}
+
+
+def _speak(event, key, link_card=False):
+    locale = str(((event or {}).get("request") or {}).get("locale") or "en-US")
+    text = _SPEECH["es" if locale.lower().startswith("es") else "en"][key]
+    response = {"outputSpeech": {"type": "PlainText", "text": text}, "shouldEndSession": True}
+    if link_card:
+        response["card"] = {"type": "LinkAccount"}
+    return {"version": "1.0", "response": response}
+
+
+def _custom_token(event):
+    system = ((event.get("context") or {}).get("System") or {}).get("user") or {}
+    session = (event.get("session") or {}).get("user") or {}
+    return system.get("accessToken") or session.get("accessToken")
+
+
+def _custom(event):
+    request_type = (event.get("request") or {}).get("type")
+    print("custom", request_type)
+    token = _custom_token(event)
+    if not token:
+        return _speak(event, "link", link_card=True)
+    request = urllib.request.Request(
+        f"{API_URL}/alexa/assistant",
+        data=json.dumps(event).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        print("api status", exc.code)
+        if exc.code == 401:
+            return _speak(event, "link", link_card=True)
+        if exc.code == 403:
+            return _speak(event, "role")
+        return _speak(event, "error")
+    except TimeoutError:
+        return _speak(event, "slow")
+    except Exception as exc:  # DNS, connection, bad JSON
+        print("api unreachable", type(exc).__name__)
+        return _speak(event, "error")
+
+
 def lambda_handler(event, context):
+    if "directive" not in (event or {}) and "request" in (event or {}):
+        return _custom(event)
     directive = (event or {}).get("directive") or {}
     header = directive.get("header") or {}
     print("directive", header.get("namespace"), header.get("name"))

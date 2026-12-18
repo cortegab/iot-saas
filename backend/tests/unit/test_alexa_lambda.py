@@ -69,3 +69,27 @@ def test_errors_become_alexa_error_responses(monkeypatch: pytest.MonkeyPatch) ->
     assert lam.lambda_handler(_event(), None)["event"]["payload"]["type"] == (
         "INVALID_AUTHORIZATION_CREDENTIAL"
     )
+
+
+def test_custom_requests_route_to_the_assistant(monkeypatch: pytest.MonkeyPatch) -> None:
+    lam = _load()
+    event = {
+        "request": {"type": "IntentRequest", "locale": "es-MX"},
+        "context": {"System": {"user": {"accessToken": "tok"}}},
+    }
+    seen: dict[str, Any] = {}
+
+    def fake_urlopen(request: Any, timeout: float) -> Any:
+        seen["url"] = request.full_url
+        seen["auth"] = request.headers["Authorization"]
+        return io.BytesIO(json.dumps({"version": "1.0", "response": {}}).encode())
+
+    monkeypatch.setattr(lam.urllib.request, "urlopen", fake_urlopen)
+    assert lam.lambda_handler(event, None) == {"version": "1.0", "response": {}}
+    assert seen["url"].endswith("/alexa/assistant")
+    assert seen["auth"] == "Bearer tok"
+
+    # Not linked: a spoken prompt (in the request's language) and a LinkAccount card.
+    unlinked = lam.lambda_handler({"request": {"type": "LaunchRequest", "locale": "es-US"}}, None)
+    assert unlinked["response"]["card"] == {"type": "LinkAccount"}
+    assert unlinked["response"]["outputSpeech"]["text"].startswith("Para usar IO Driven")
