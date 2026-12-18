@@ -638,6 +638,7 @@ export const en = {
       list: "Commands",
       collapse: "Collapse",
       manual: "Manual",
+      alexa: "By voice (Alexa)",
       allActuators: "All actuators",
       none: "No commands match.",
     },

@@ -91,6 +91,7 @@ async def dispatch_command(
     value: Any,
     command_id: uuid.UUID | None = None,
     requested_by: uuid.UUID | None = None,
+    source: str | None = None,
 ) -> uuid.UUID | None:
     """Send a command to one actuator, at most once per
     `actuator_min_interval_seconds` (CLAUDE.md §9 constraint 7: real relays
@@ -126,6 +127,7 @@ async def dispatch_command(
         actuator,
         value,
         requested_by,
+        source,
     )
     key = (device_id, actuator)
     interval = settings.actuator_min_interval_seconds
@@ -186,6 +188,7 @@ async def _publish_command(
     actuator: str,
     value: Any,
     requested_by: uuid.UUID | None = None,
+    source: str | None = None,
     *,
     command_id: uuid.UUID | None = None,
 ) -> uuid.UUID:
@@ -235,6 +238,7 @@ async def _publish_command(
                 published_at=published_at,
                 latency_ms=latency_ms,
                 requested_by=requested_by,
+                source=source,
             )
         )
     log.info(
@@ -350,6 +354,7 @@ async def request_manual_command(
     actuator: str,
     value: Any,
     requested_by: uuid.UUID | None = None,
+    source: str | None = None,
 ) -> uuid.UUID:
     """Publish a manual-command request for app.worker's manual_command_loop
     to fulfil. This writes nothing to the database itself (dispatch_command
@@ -371,6 +376,7 @@ async def request_manual_command(
             "actuator": actuator,
             "value": value,
             "requested_by": str(requested_by) if requested_by else None,
+            "source": source,
             "command_id": str(command_id),
         }
     )
@@ -423,3 +429,58 @@ async def restore_desired_state(client: aiomqtt.Client, expired: ExpiredCommand)
         topic,
         "back to the last confirmed value" if expired.has_acked_value else "cleared",
     )
+
+
+async def last_acked_value(
+    session: AsyncSession, tenant_id: uuid.UUID, device_id: uuid.UUID, actuator: str
+) -> tuple[bool, Any]:
+    """(found, value) of the newest command this actuator acknowledged: its
+    state as far as the platform knows. Voice platforms read it for "is the
+    fan on?"."""
+    row = (
+        await session.execute(
+            select(Command.value)
+            .where(
+                Command.tenant_id == tenant_id,
+                Command.device_id == device_id,
+                Command.actuator == actuator,
+                Command.acked_at.is_not(None),
+            )
+            .order_by(Command.acked_at.desc())
+            .limit(1)
+        )
+    ).first()
+    return (row is not None, row[0] if row is not None else None)
+
+
+AckOutcome = Literal["acked", "timeout"]
+
+
+async def wait_for_ack(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    device_id: uuid.UUID,
+    actuator: str,
+    command_id: uuid.UUID,
+    value: Any,
+    timeout: float,
+    poll_every: float = 0.25,
+) -> AckOutcome:
+    """Wait (polling, API side) until the device acknowledges `command_id`.
+
+    Pacing can fold a request into a send of the same value, in which case
+    `command_id` never appears: an actuator whose last acknowledged value is
+    already `value` counts as done. Under READ COMMITTED each poll sees rows
+    the worker committed since, inside the caller's transaction too.
+    """
+    deadline = time.monotonic() + timeout
+    while True:
+        acked = await session.scalar(
+            select(Command.acked_at).where(Command.tenant_id == tenant_id, Command.id == command_id)
+        )
+        if acked is not None:
+            return "acked"
+        if time.monotonic() >= deadline:
+            found, last = await last_acked_value(session, tenant_id, device_id, actuator)
+            return "acked" if found and last == value else "timeout"
+        await asyncio.sleep(poll_every)

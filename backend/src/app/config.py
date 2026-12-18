@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     # POST /oauth/token (HTTP Basic), the same value as the Alexa console's
     # Account Linking page. Empty = the `alexa` client is off.
     alexa_oauth_client_secret: SecretStr = SecretStr("")
+    # How long an Alexa command waits for the device's ack before answering
+    # ENDPOINT_UNREACHABLE. Alexa gives the Lambda 8 s in all.
+    alexa_ack_timeout_seconds: float = 6.0
 
     mqtt_simulator_username: str = "__simulator__"
     mqtt_simulator_password: SecretStr = SecretStr("dev-only-change-me")

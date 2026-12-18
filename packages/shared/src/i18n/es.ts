@@ -639,6 +639,7 @@ export const es: Messages = {
       list: "Comandos",
       collapse: "Contraer",
       manual: "Manual",
+      alexa: "Por voz (Alexa)",
       allActuators: "Todos los actuadores",
       none: "Ningún comando coincide.",
     },

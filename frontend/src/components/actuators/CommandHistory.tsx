@@ -171,6 +171,8 @@ export function CommandHistory({ deviceId, labels }: { deviceId: string; /** Act
                       <Link href={`/rules/${c.rule_id}`} className="link-inline">
                         {rule ?? t("actuator.aRule")}
                       </Link>
+                    ) : c.source === "alexa" ? (
+                      t("actuator.history.alexa")
                     ) : (
                       t("actuator.history.manual")
                     )}
