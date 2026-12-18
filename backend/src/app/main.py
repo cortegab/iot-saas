@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.alexa.router import router as alexa_router
 from app.api_keys.router import router as api_keys_router
+from app.assistant.router import router as assistant_router
 from app.auth.router import router as auth_router
 from app.catalog.router import router as catalog_router
 from app.commands.router import router as commands_router
@@ -88,6 +89,7 @@ app.include_router(contact_router)
 app.include_router(push_router)
 app.include_router(oauth_router)
 app.include_router(alexa_router)
+app.include_router(assistant_router)
 app.include_router(meta_router)
 app.include_router(readiness_router)
 

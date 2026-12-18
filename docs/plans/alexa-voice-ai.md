@@ -1,6 +1,6 @@
 # Alexa + AI assistant — combined plan
 
-Status: approved 2026-12-18 (with Spanish support), in progress. PR 1 = #389, PR 2 = #390, PR 3 stacked on them. Supersedes the 3-PR Alexa-only plan (2026-12-16).
+Status: approved 2026-12-18 (with Spanish support), in progress. PR 1 = #389, PR 2 = #390, PR 3 = #391, PR 4 stacked on them. Supersedes the 3-PR Alexa-only plan (2026-12-16).
 
 Goal: users control and query the platform by voice, and an AI assistant (Claude Sonnet 5.5)
 can **inform** (status, alerts, explanations) and **execute** (actuator commands) — by voice
@@ -144,11 +144,13 @@ console Account Linking values.
   catalog, recipes), strict tools, `fallbacks: "default"`.
 - Tools, all through existing services under the caller's tenant context:
   read — `list_devices`, `get_device_state`, `list_alerts`, `explain_rule_firing`,
-  `get_metric_summary` (rollups only); act — `send_command` (via `voice.command_and_wait`,
-  **requires a confirmation turn**); draft — `propose_rule` (validated by the rule schemas,
-  never saved by the assistant; flapping defaults enforced).
-- `assistant_conversations` / `assistant_usage` tables (tenant_id + RLS): audit log + tokens
-  per tenant; per-plan monthly quota in `billing`.
+  `get_metric_summary` (rollups only), `list_rules`; act — `request_actuator_command`
+  (parked in Redis 5 min; `POST /assistant/actions/{id}/confirm` sends it via
+  `voice.command_and_wait`, source "assistant"). Rule drafting (`propose_rule`) moved to
+  PR 5, next to the rule editor that shows the draft.
+- `assistant_requests` table (tenant_id + RLS): one row per question, tokens only (no
+  question/answer text kept); `ASSISTANT_MONTHLY_LIMIT` per workspace (default 500).
+  Conversations live in Redis for 30 min.
 - No credentials ever in prompts. Off the hot path (API process only).
 
 ## PR 5 — "Ask AI" in the web app

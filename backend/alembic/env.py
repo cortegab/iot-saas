@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_engine_from_config
 
 from app.alexa import models as alexa_models  # noqa: F401
 from app.api_keys import models as api_keys_models  # noqa: F401
+from app.assistant import models as assistant_models  # noqa: F401
 
 # Import every module's models here so Base.metadata is fully populated before
 # target_metadata is read below. Add one import line whenever a new module
