@@ -17,8 +17,9 @@ import httpx
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.alexa import events as alexa_events
 from app.commands import service as commands_service
 from app.config import settings
 
@@ -348,3 +349,207 @@ async def test_unknown_endpoint_and_bad_token(
         headers={"authorization": "Bearer nope"},
     )
     assert resp.status_code == 401
+
+
+# ---- PR 3: AcceptGrant + ChangeReports -----------------------------------
+
+
+@pytest.fixture
+def events_on(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
+    """ChangeReports on, with Login with Amazon faked: returns the forms sent."""
+    monkeypatch.setattr(settings, "alexa_lwa_client_id", "amzn-client")
+    monkeypatch.setattr(settings, "alexa_lwa_client_secret", SecretStr("amzn-secret"))
+    forms: list[dict[str, str]] = []
+
+    async def fake_lwa(http: Any, form: dict[str, str]) -> Json:
+        forms.append(form)
+        n = len(forms)
+        return {"access_token": f"atk-{n}", "refresh_token": f"rtk-{n}", "expires_in": 3600}
+
+    monkeypatch.setattr(alexa_events, "_lwa", fake_lwa)
+    return forms
+
+
+def _accept_grant(code: str = "amzn-code") -> Json:
+    return {
+        "directive": {
+            "header": {
+                "namespace": "Alexa.Authorization",
+                "name": "AcceptGrant",
+                "payloadVersion": "3",
+                "messageId": "m",
+            },
+            "payload": {
+                "grant": {"type": "OAuth2.AuthorizationCode", "code": code},
+                "grantee": {"type": "BearerToken", "token": "x"},
+            },
+        }
+    }
+
+
+async def _tokens(admin_session: AsyncSession) -> list[Any]:
+    rows = await admin_session.execute(
+        text("SELECT grant_id, access_token, refresh_token FROM alexa_event_tokens")
+    )
+    return list(rows.all())
+
+
+async def test_accept_grant_stores_event_tokens(
+    client: httpx.AsyncClient, admin_session: AsyncSession, events_on: list[dict[str, str]]
+) -> None:
+    s = await _setup(client, admin_session)
+    body = await _send(client, s["token"], _accept_grant())
+    assert body["event"]["header"]["name"] == "AcceptGrant.Response"
+    assert events_on[0] == {"grant_type": "authorization_code", "code": "amzn-code"}
+    rows = await _tokens(admin_session)
+    assert [(r.access_token, r.refresh_token) for r in rows] == [("atk-1", "rtk-1")]
+
+    # Discovery now says actuator state is proactively reported.
+    disc = await _send(client, s["token"], _directive("Alexa.Discovery", "Discover"))
+    fan = next(e for e in disc["event"]["payload"]["endpoints"] if e["endpointId"].endswith(":fan"))
+    power = next(c for c in fan["capabilities"] if c["interface"] == "Alexa.PowerController")
+    assert power["properties"]["proactivelyReported"] is True
+
+
+async def test_accept_grant_failure_and_off(
+    client: httpx.AsyncClient, admin_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    s = await _setup(client, admin_session)
+    # Off: acknowledged, nothing stored.
+    body = await _send(client, s["token"], _accept_grant())
+    assert body["event"]["header"]["name"] == "AcceptGrant.Response"
+    assert await _tokens(admin_session) == []
+
+    monkeypatch.setattr(settings, "alexa_lwa_client_id", "amzn-client")
+    monkeypatch.setattr(settings, "alexa_lwa_client_secret", SecretStr("amzn-secret"))
+
+    async def failing(http: Any, form: dict[str, str]) -> Json:
+        raise alexa_events.AcceptGrantError("no")
+
+    monkeypatch.setattr(alexa_events, "_lwa", failing)
+    body = await _send(client, s["token"], _accept_grant())
+    assert body["event"]["header"]["namespace"] == "Alexa.Authorization"
+    assert body["event"]["payload"]["type"] == "ACCEPT_GRANT_FAILED"
+
+
+async def _acked_command(
+    admin_session: AsyncSession, s: Json, value: Any, *, source: str | None = None
+) -> uuid.UUID:
+    command_id = uuid.uuid4()
+    now = datetime.now(UTC)
+    await admin_session.execute(
+        text(
+            "INSERT INTO commands (id, tenant_id, device_id, actuator, value, issued_at, "
+            "ttl_seconds, published_at, acked_at, latency_ms, source) "
+            "VALUES (:id, :t, :d, 'fan', CAST(:v AS jsonb), :n, 30, :n, :n, 1, :s)"
+        ),
+        {
+            "id": command_id,
+            "t": s["tenant_id"],
+            "d": s["device_id"],
+            "v": json.dumps(value),
+            "n": now,
+            "s": source,
+        },
+    )
+    await admin_session.commit()
+    return command_id
+
+
+def _gateway(statuses: list[int], sent: list[Json]) -> httpx.AsyncClient:
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append({"auth": request.headers["authorization"], **json.loads(request.content)})
+        return httpx.Response(statuses.pop(0) if statuses else 202)
+
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+async def test_change_report_after_dashboard_command(
+    client: httpx.AsyncClient,
+    admin_session: AsyncSession,
+    app_session_factory: async_sessionmaker[AsyncSession],
+    events_on: list[dict[str, str]],
+) -> None:
+    s = await _setup(client, admin_session)
+    await _send(client, s["token"], _accept_grant())
+    command_id = await _acked_command(admin_session, s, True)
+    sent: list[Json] = []
+    async with _gateway([], sent) as http:
+        count = await alexa_events.report_ack(
+            app_session_factory, http, uuid.UUID(s["tenant_id"]), command_id
+        )
+    assert count == 1
+    event = sent[0]["event"]
+    assert sent[0]["auth"] == "Bearer atk-1"
+    assert event["header"]["name"] == "ChangeReport"
+    assert event["endpoint"]["endpointId"] == f"{s['device_id']}:fan"
+    change = event["payload"]["change"]
+    assert change["cause"]["type"] == "APP_INTERACTION"
+    assert change["properties"][0]["value"] == "ON"
+
+
+async def test_no_change_report_for_alexas_own_command(
+    client: httpx.AsyncClient,
+    admin_session: AsyncSession,
+    app_session_factory: async_sessionmaker[AsyncSession],
+    events_on: list[dict[str, str]],
+) -> None:
+    s = await _setup(client, admin_session)
+    await _send(client, s["token"], _accept_grant())
+    command_id = await _acked_command(admin_session, s, True, source="alexa")
+    sent: list[Json] = []
+    async with _gateway([], sent) as http:
+        assert (
+            await alexa_events.report_ack(
+                app_session_factory, http, uuid.UUID(s["tenant_id"]), command_id
+            )
+            == 0
+        )
+    assert sent == []
+
+
+async def test_expired_token_refreshes_and_403_forgets(
+    client: httpx.AsyncClient,
+    admin_session: AsyncSession,
+    app_session_factory: async_sessionmaker[AsyncSession],
+    events_on: list[dict[str, str]],
+) -> None:
+    s = await _setup(client, admin_session)
+    await _send(client, s["token"], _accept_grant())
+    tenant = uuid.UUID(s["tenant_id"])
+
+    sent: list[Json] = []
+    async with _gateway([401, 202], sent) as http:
+        await alexa_events.report_ack(
+            app_session_factory, http, tenant, await _acked_command(admin_session, s, False)
+        )
+    assert [m["auth"] for m in sent] == ["Bearer atk-1", "Bearer atk-2"]
+    assert events_on[-1] == {"grant_type": "refresh_token", "refresh_token": "rtk-1"}
+    assert [r.access_token for r in await _tokens(admin_session)] == ["atk-2"]
+
+    async with _gateway([403], []) as http:
+        await alexa_events.report_ack(
+            app_session_factory, http, tenant, await _acked_command(admin_session, s, True)
+        )
+    assert await _tokens(admin_session) == []
+
+
+async def test_revoked_link_gets_no_change_reports(
+    client: httpx.AsyncClient,
+    admin_session: AsyncSession,
+    app_session_factory: async_sessionmaker[AsyncSession],
+    events_on: list[dict[str, str]],
+) -> None:
+    s = await _setup(client, admin_session)
+    await _send(client, s["token"], _accept_grant())
+    await admin_session.execute(text("UPDATE oauth_grants SET revoked_at = now()"))
+    await admin_session.commit()
+    sent: list[Json] = []
+    async with _gateway([], sent) as http:
+        await alexa_events.report_ack(
+            app_session_factory,
+            http,
+            uuid.UUID(s["tenant_id"]),
+            await _acked_command(admin_session, s, True),
+        )
+    assert sent == []

@@ -201,3 +201,18 @@ async def command_and_wait(
 
 async def workspace_name(session: AsyncSession, tenant_id: uuid.UUID) -> str:
     return (await tenants_service.get_tenant(session, tenant_id)).name
+
+
+async def actuator_for(
+    session: AsyncSession, tenant_id: uuid.UUID, device_id: uuid.UUID, key: str
+) -> VoiceActuator | None:
+    """One actuator's definition, without listing the whole workspace."""
+    try:
+        device = await devices_service.get_device(session, tenant_id, device_id)
+    except devices_service.DeviceNotFoundError:
+        return None
+    actuators = await catalog_service.actuator_definitions(
+        session, tenant_id, device.catalog_entry_id
+    )
+    found = _actuators([a for a in actuators.values() if a.get("key") == key])
+    return found[0] if found else None

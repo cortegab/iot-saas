@@ -1,6 +1,6 @@
 # Alexa + AI assistant — combined plan
 
-Status: approved 2026-12-18 (with Spanish support), in progress. PR 1 = #389; PR 2 stacked on it. Supersedes the 3-PR Alexa-only plan (2026-12-16).
+Status: approved 2026-12-18 (with Spanish support), in progress. PR 1 = #389, PR 2 = #390, PR 3 stacked on them. Supersedes the 3-PR Alexa-only plan (2026-12-16).
 
 Goal: users control and query the platform by voice, and an AI assistant (Claude Sonnet 5.5)
 can **inform** (status, alerts, explanations) and **execute** (actuator commands) — by voice

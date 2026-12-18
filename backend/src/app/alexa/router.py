@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.alexa import service
+from app.alexa import events, service
 from app.db import get_session
 from app.oauth.clients import DEVICES_CONTROL
 from app.oauth.deps import require_oauth_scope
@@ -30,4 +30,9 @@ async def directive(
     principal: OAuthPrincipal = Depends(require_oauth_scope(DEVICES_CONTROL)),
     session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict[str, Any]:
+    header = body.directive.get("header") or {}
+    if header.get("namespace") == "Alexa.Authorization" and header.get("name") == "AcceptGrant":
+        return await events.handle_accept_grant(
+            session, principal.tenant_id, principal.grant_id, body.directive
+        )
     return await service.handle(session, principal.tenant_id, principal.user_id, body.directive)
