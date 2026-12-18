@@ -283,3 +283,45 @@ async def test_monthly_quota(
     ).status_code == 200
     resp = await client.post("/assistant/ask", json={"question": "hi"}, headers=s["headers"])
     assert resp.status_code == 429
+
+
+async def test_suggest_rule_links_to_the_editor(
+    client: httpx.AsyncClient, admin_session: AsyncSession, claude: FakeClaude
+) -> None:
+    s = await _setup(client, admin_session)
+    d = s["device_id"]
+    claude.script = [
+        tool_call(
+            "suggest_rule",
+            recipe="too-hot",
+            device_id=d,
+            metric="temperature",
+            actuator_device_id=d,
+            actuator="fan",
+            threshold="28",
+        ),
+        say("Open it to review and save."),
+    ]
+    resp = await client.post(
+        "/assistant/ask", json={"question": "Fan on above 28"}, headers=s["headers"]
+    )
+    assert resp.json()["rule_link"] == (
+        f"/rules/new?recipe=too-hot&device={d}&metric=temperature"
+        f"&actuatorDevice={d}&actuator=fan&value=28"
+    )
+
+    claude.script = [
+        tool_call(
+            "suggest_rule",
+            recipe="reading-high",
+            device_id=d,
+            metric="pressure",
+            actuator_device_id="",
+            actuator="",
+            threshold="",
+        ),
+        say("That device has no pressure sensor."),
+    ]
+    resp = await client.post("/assistant/ask", json={"question": "Alert"}, headers=s["headers"])
+    assert resp.json()["rule_link"] is None
+    assert claude.last_tool_result()["is_error"] is True

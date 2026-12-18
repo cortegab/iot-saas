@@ -17,6 +17,8 @@ class AskResponse(BaseModel):
     conversation_id: str
     answer: str
     pending_action: PendingActionResponse | None = None
+    # An in-app path that opens the rule editor with a prepared draft.
+    rule_link: str | None = None
 
 
 class ConfirmRequest(BaseModel):

@@ -77,6 +77,9 @@ export default function NewRulePage() {
         leaf.value = Math.round(meta.min + (meta.max - meta.min) * (leaf.operator.startsWith("<") ? 0.25 : 0.75));
       }
     }
+    // &value=<n> (the assistant's prepared rules) sets the limit itself.
+    const limit = Number(params.get("value"));
+    if (leaf && leaf.rhsKind === "static" && params.get("value") && Number.isFinite(limit)) leaf.value = limit;
     if (draft.when.type === "device_status" && seededDevice) draft.when.statusDeviceId = seededDevice;
     const actuatorDevice = params.get("actuatorDevice");
     const actuator = params.get("actuator");

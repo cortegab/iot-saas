@@ -170,7 +170,7 @@ The shell has three forms, chosen by the width of the app (breakpoints in §12):
 
     | Group | Items |
     |---|---|
-    | **Monitor** | Dashboards, Devices, Notifications |
+    | **Monitor** | Dashboards, Devices, Notifications, Assistant |
     | **Automate** | Rules |
     | **Configure** | Device templates, Zones |
     | **Admin** | Members, API keys, Workspace settings |
@@ -213,6 +213,25 @@ The shell has three forms, chosen by the width of the app (breakpoints in §12):
   the workspace has no dashboard; their **default dashboard** (§8); the dashboard they opened
   last on this browser; the workspace's most recently changed one; else **Devices**. A `?next=`
   link (an invite, a deep link) skips it. Get started is §10.1 and Welcome §10.2.
+
+- **Assistant** (`/assistant`, Monitor group, sparkles icon; on phones in **More**): a chat about
+  the workspace, in the 760 px column. Page header "Assistant" with the description and, as the
+  overline meta, "N of M questions this month"; action **New conversation** (secondary).
+  - Turns stack top to bottom: the person's message in a muted rounded box aligned right, the
+    answer as plain text aligned left (line breaks kept, no Markdown rendering). A pending turn
+    shows the loading skeleton line.
+  - A **proposed command** is an info `Callout` under the answer: its summary ("Greenhouse 1 Fan
+    → on"), **Confirm** (primary) and **Cancel** (secondary). After Confirm the callout becomes one
+    status line: **Done**, **The device didn't confirm**, **The device is offline**, or that the
+    proposal expired. Viewers never get one (the assistant says only owners and admins can).
+  - A **prepared rule** is a secondary button **Open in rule editor** under the answer: the editor
+    opens from the recipe, prefilled; nothing is saved until Save there.
+  - The composer is a `Textarea` with **Send** (primary) at the bottom of the column: Enter
+    sends, Shift+Enter breaks the line. While the thread is empty, three example questions show
+    as secondary buttons above it.
+  - Off (no API key) or out of questions for the month: an `EmptyState` saying so, no composer.
+  - A footnote under the composer: "Answers come from AI and can be wrong. Commands only run
+    when you confirm."
 
 ---
 
@@ -1337,3 +1356,4 @@ not a permission (the API still enforces roles).
 | 2026-11-27 | §10 public pages follow landing demo 1 ("The story"): plainer wording with technical notes one click away; new sections Use cases, Who it's for and **For integrators**; the product tour, onboarding journey figure, network canvas, security cards, deployment comparison and in-page contact form are gone (Talk to us opens the dialog). The **rule card** replaces the network on the landing hero and on every account page's brand panel. Framer Motion is added for these public pages only; night tokens gain the rule card's accent, chart, breach and unknown tones. |
 | 2026-11-28 | §10 QA remediation R6: the landing gets a self-serve **Create a workspace** (hero and close; hidden when signed in), as QA found no way to sign up from it, and an **EN · ES** language switch in the landing header and the account pages' footer. |
 | 2026-12-14 | §10 rewritten for the multi-page public site from **public-site demo G** (`redesign/site/demo-g-fusion.html`): home with a photo hero, one page per industry (four, each with the rule simulation running), `/try` with four situations, `/how-it-works` (connected steps, safeguard switches, FAQ), `/hardware` and *What you need* with SCOPE.md status words (planned integrations say **Planned**), `/deployment` as a comparison table with **no prices**, a page per role, real credited photos, a shared night header with Industries and Who it's for menus. Replaces landing demo 1's single page; the account pages are unchanged. |
+| 2026-12-18 | §4: **Assistant** page (`/assistant`, Monitor group): chat about the workspace, commands proposed as a Callout with Confirm/Cancel, prepared rules open in the rule editor (Alexa + AI plan, PR 5). |

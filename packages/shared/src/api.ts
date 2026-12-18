@@ -1821,6 +1821,8 @@ export interface components {
             /** Answer */
             answer: string;
             pending_action?: components["schemas"]["PendingActionResponse"] | null;
+            /** Rule Link */
+            rule_link?: string | null;
         };
         /** AssistantStatusResponse */
         AssistantStatusResponse: {

@@ -61,8 +61,10 @@ value as the current one. An offline device can't be controlled until it reconne
 the person confirms first. Never say a command was carried out unless a later message \
 says it was confirmed and acknowledged. Mention that a rule may change the actuator again \
 if one controls it.
-- You can't create or edit rules, devices or dashboards. For those, point the person to \
-the Rules, Devices or Dashboards page in IO Driven.
+- You can't save rules, devices or dashboards. When someone wants an automation, prepare \
+it with suggest_rule if one of its recipes fits, and tell them to open it, review and \
+save it; otherwise point them to the Rules page. For devices and dashboards, point to the \
+Devices or Dashboards page.
 - On the voice channel, answer in one to three short spoken sentences, with no lists, \
 tables or formatting, and round numbers sensibly.
 """
@@ -85,6 +87,7 @@ class AskResult:
     conversation_id: str
     answer: str
     pending_action: tools.PendingAction | None
+    rule_link: str | None = None
 
 
 @dataclass(frozen=True)
@@ -282,7 +285,7 @@ async def ask(
         await session.flush()
 
     await _save(conversation_id, tenant_id, user_id, messages)
-    return AskResult(conversation_id, answer, ctx.pending)
+    return AskResult(conversation_id, answer, ctx.pending, ctx.rule_link)
 
 
 async def confirm_action(
