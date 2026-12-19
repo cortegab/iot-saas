@@ -112,3 +112,11 @@ async def compute_staleness_thresholds(
         )
     log.info("staleness thresholds computed for %d signals", len(thresholds))
     return thresholds
+
+
+async def list_for_tenant(session: AsyncSession, tenant_id: uuid.UUID) -> list[DeviceMetricHealth]:
+    """Every device's last reading per metric, in one query (voice discovery)."""
+    result = await session.execute(
+        select(DeviceMetricHealth).where(DeviceMetricHealth.tenant_id == tenant_id)
+    )
+    return list(result.scalars().all())

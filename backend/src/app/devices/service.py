@@ -161,6 +161,11 @@ async def count_devices(session: AsyncSession, tenant_id: uuid.UUID) -> int:
     )
 
 
+def is_active(device: Device) -> bool:
+    """Not disabled: commands and voice platforms only reach active devices."""
+    return device.status == DeviceStatus.ACTIVE.value
+
+
 def connection_state(device: Device) -> ConnectionState:
     """Online, offline or never connected. last_status_online is push-driven
     (a retained status message or its Last-Will) and authoritative when

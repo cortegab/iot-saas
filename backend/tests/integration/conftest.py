@@ -147,8 +147,12 @@ def redis_kv(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     async def _get(key: str) -> str | None:
         return store.get(key)
 
+    async def _getdel(key: str) -> str | None:
+        return store.pop(key, None)
+
     monkeypatch.setattr("app.redis.redis_client.set", _set)
     monkeypatch.setattr("app.redis.redis_client.get", _get)
+    monkeypatch.setattr("app.redis.redis_client.getdel", _getdel)
     return store
 
 

@@ -74,6 +74,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.alexa import events as alexa_events
 from app.catalog import service as catalog_service
 from app.commands import service as commands_service
 from app.commands.schemas import AckPayload
@@ -644,6 +645,7 @@ async def _handle_manual_command(
         value = data["value"]
         requested_by = uuid.UUID(data["requested_by"]) if data.get("requested_by") else None
         command_id = uuid.UUID(data["command_id"]) if data.get("command_id") else None
+        source = str(data["source"])[:32] if data.get("source") else None
     except (KeyError, TypeError, ValueError) as exc:
         log.warning("dropping malformed manual command request: %s", exc)
         return
@@ -661,6 +663,7 @@ async def _handle_manual_command(
         value=value,
         command_id=command_id,
         requested_by=requested_by,
+        source=source,
     )
 
 
@@ -1317,6 +1320,7 @@ async def run() -> None:
         "rules_maintenance": lambda: rules_maintenance_loop(f),
         "pending_timer": lambda: pending_timer_loop(f),
         "push": lambda: push_sender.push_loop(f),
+        "alexa_events": lambda: alexa_events.alexa_events_loop(f),
         "heartbeat": heartbeat_loop,
         "command_expiry": lambda: command_expiry_loop(f),
         "pruning": lambda: pruning_loop(f),

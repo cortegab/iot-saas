@@ -36,6 +36,7 @@ def _to_response(command: Command) -> CommandResponse:
         acked_at=command.acked_at,
         expired_at=command.expired_at,
         requested_by=command.requested_by,
+        source=command.source,
         latency_ms=command.latency_ms,
     )
 

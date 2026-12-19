@@ -166,6 +166,7 @@ export default function WorkspaceSettingsPage() {
           { id: "time", label: tr("settings.sections.time") },
           ...(canEdit ? [{ id: "setup", label: tr("settings.sections.setup") }] : []),
           ...(canEdit ? [{ id: "webhooks", label: tr("settings.sections.webhooks") }] : []),
+          ...(canEdit ? [{ id: "apps", label: tr("settings.sections.apps") }] : []),
           { id: "account", label: tr("settings.sections.account") },
           { id: "leave", label: tr("settings.sections.leave") },
         ]}
@@ -273,6 +274,8 @@ export default function WorkspaceSettingsPage() {
 
         {canEdit && <WebhookSigningSection />}
 
+        {canEdit && <ConnectedAppsSection />}
+
         <EditorSection id="account" title={tr("settings.sections.account")} lead={tr("settings.accountLead", { email: me?.email ?? "" })}>
           <Field label={tr("settings.yourName")} optional error={editor.errorFor("me.name")}>
             <Input
@@ -376,6 +379,67 @@ function WebhookSigningSection() {
             {data?.configured ? tr("settings.webhooksRotate") : tr("settings.webhooksCreate")}
           </Button>
         </div>
+      )}
+      {dialog}
+    </EditorSection>
+  );
+}
+
+type Grant = components["schemas"]["GrantResponse"];
+
+/** Settings → Connected apps (docs/plans/alexa-voice-ai.md, PR 1): the apps
+ * this person linked to this workspace (Alexa), and disconnecting one. Owners
+ * and admins only, since only they can link. */
+function ConnectedAppsSection() {
+  const api = useApi();
+  const toast = useToast();
+  const { confirm, dialog } = useConfirm();
+  const { data, mutate } = useApiSWR<Grant[]>("/oauth/grants");
+
+  async function disconnect(grant: Grant) {
+    const app = grant.client_name;
+    const ok = await confirm(tr("settings.appsDisconnectBody", { app }), {
+      title: tr("settings.appsDisconnectTitle", { app }),
+      confirmLabel: tr("settings.appsDisconnect"),
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.delete(`/oauth/grants/${grant.id}`);
+      toast({ title: tr("settings.appsDisconnected", { app }) });
+      void mutate();
+    } catch (err) {
+      toast({
+        tone: "error",
+        title: tr("settings.appsFailed"),
+        detail: err instanceof ApiRequestError ? err.message : undefined,
+      });
+    }
+  }
+
+  return (
+    <EditorSection id="apps" title={tr("settings.sections.apps")} lead={tr("settings.appsLead")}>
+      {data === undefined ? (
+        <LoadingSkeleton rows={1} rowClassName="h-10" />
+      ) : data.length === 0 ? (
+        <p className="text-sm text-ink-muted">{tr("settings.appsNone")}</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {data.map((g) => (
+            <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-ink">{g.client_name}</p>
+                <p className="text-meta text-ink-muted">
+                  {tr("settings.appsLinked", { date: formatDate(g.created_at) })}
+                  {g.last_used_at ? ` · ${tr("settings.appsUsed", { date: formatDate(g.last_used_at) })}` : ""}
+                </p>
+              </div>
+              <Button variant="secondary-danger" onClick={() => void disconnect(g)}>
+                {tr("settings.appsDisconnect")}
+              </Button>
+            </li>
+          ))}
+        </ul>
       )}
       {dialog}
     </EditorSection>

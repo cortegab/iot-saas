@@ -6,7 +6,9 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine, async_engine_from_config
 
+from app.alexa import models as alexa_models  # noqa: F401
 from app.api_keys import models as api_keys_models  # noqa: F401
+from app.assistant import models as assistant_models  # noqa: F401
 
 # Import every module's models here so Base.metadata is fully populated before
 # target_metadata is read below. Add one import line whenever a new module
@@ -20,6 +22,7 @@ from app.db import Base
 from app.devices import models as devices_models  # noqa: F401
 from app.health import models as health_models  # noqa: F401
 from app.notifications import models as notifications_models  # noqa: F401
+from app.oauth import models as oauth_models  # noqa: F401
 from app.rules import models as rules_models  # noqa: F401
 from app.tenants import models as tenants_models  # noqa: F401
 

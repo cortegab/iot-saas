@@ -67,6 +67,26 @@ class Settings(BaseSettings):
     google_client_id_web: str = ""
     google_client_id_android: str = ""
 
+    # Account linking (app/oauth): the client secret Amazon Alexa sends to
+    # POST /oauth/token (HTTP Basic), the same value as the Alexa console's
+    # Account Linking page. Empty = the `alexa` client is off.
+    alexa_oauth_client_secret: SecretStr = SecretStr("")
+    # How long an Alexa command waits for the device's ack before answering
+    # ENDPOINT_UNREACHABLE. Alexa gives the Lambda 8 s in all.
+    alexa_ack_timeout_seconds: float = 6.0
+    # ChangeReports (app/alexa/events.py): the skill's "Alexa Skill Messaging"
+    # client (Alexa console → the skill → Permissions → Send Alexa Events).
+    # Both empty = Alexa only learns state when it asks (ReportState).
+    alexa_lwa_client_id: str = ""
+    alexa_lwa_client_secret: SecretStr = SecretStr("")
+    # The AI assistant (app/assistant). Empty key = the assistant is off.
+    anthropic_api_key: SecretStr = SecretStr("")
+    assistant_model: str = "claude-sonnet-5-5"
+    # Questions per workspace per calendar month (web and voice together).
+    assistant_monthly_limit: int = 500
+    # North America; Europe is api.eu.amazonalexa.com, Far East api.fe.amazonalexa.com.
+    alexa_event_gateway_url: str = "https://api.amazonalexa.com/v3/events"
+
     mqtt_simulator_username: str = "__simulator__"
     mqtt_simulator_password: SecretStr = SecretStr("dev-only-change-me")
 
@@ -186,6 +206,10 @@ class Settings(BaseSettings):
                 f"{', '.join(placeholders)} still {'has' if len(placeholders) == 1 else 'have'} "
                 f"the development placeholder; set real secrets for {self.app_base_url}"
             )
+
+    @property
+    def alexa_events_enabled(self) -> bool:
+        return bool(self.alexa_lwa_client_id and self.alexa_lwa_client_secret.get_secret_value())
 
     @property
     def google_audiences(self) -> list[str]:
